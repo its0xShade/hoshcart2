@@ -53,6 +53,16 @@ def toman(irr: int) -> str:
     return f"{fa_num(round(irr / 10))} تومان"
 
 
+def fa_rating(value: float) -> str:
+    return f"{value:.1f}".translate(_FA_DIGITS)
+
+
+def _rating_label(product: ProductOut) -> str:
+    if product.rating_count:
+        return f"{fa_rating(product.rating_average)} از ۵ ({fa_num(product.rating_count)} نظر)"
+    return "بدون نظر"
+
+
 def profile(slug: str) -> dict[str, object]:
     return PRODUCT_PROFILES.get(slug, DEFAULT_PROFILE)
 
@@ -99,6 +109,7 @@ def _rows(a: ProductOut, b: ProductOut) -> list[CompareRowOut]:
     pa, pb = profile(a.slug), profile(b.slug)
     return [
         CompareRowOut(label="قیمت پایه", a=toman(a.min_price_irr), b=toman(b.min_price_irr)),
+        CompareRowOut(label="امتیاز کاربران", a=_rating_label(a), b=_rating_label(b)),
         CompareRowOut(label="پلن‌ها", a=_plans_label(a), b=_plans_label(b)),
         CompareRowOut(label="ویژگی‌های کلیدی", a=_features_label(a), b=_features_label(b)),
         CompareRowOut(label="بهترین برای", a=str(pa["best_for"]), b=str(pb["best_for"])),

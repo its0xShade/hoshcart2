@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check, ChevronLeft, Scale, ShieldCheck, Sparkles } from "lucide-react";
 
+import { StarRating } from "@/components/products/StarRating";
 import { FaqAccordion } from "@/components/seo/FaqAccordion";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -122,6 +123,11 @@ export default async function CompareDetailPage({ params }: Props) {
                 </p>
                 <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink">{product.name}</h2>
                 <p className="mt-2 text-[13px] leading-7 text-ink-muted">{product.tagline}</p>
+                {product.rating_count > 0 ? (
+                  <div className="mt-2.5">
+                    <StarRating value={product.rating_average} size={13} showValue count={product.rating_count} />
+                  </div>
+                ) : null}
 
                 <p className="tabular mt-4 text-lg font-bold text-ink">
                   از {formatToman(product.min_price_irr)} <span className="text-[12px] font-normal text-ink-muted">تومان</span>

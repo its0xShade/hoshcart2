@@ -35,6 +35,8 @@ export type Product = {
   plans: Plan[];
   stock: number;
   min_price_irr: number;
+  rating_average: number;
+  rating_count: number;
 };
 
 export type Payment = {
@@ -238,4 +240,37 @@ export type Landing = {
   faqs: Faq[];
   comparisons: CompareSummary[];
   posts: Post[];
+};
+
+export type Review = {
+  id: string;
+  product_id: string;
+  product_name: string;
+  product_slug: string;
+  user_name: string;
+  rating: number;
+  title: string;
+  body: string;
+  is_verified: boolean;
+  status: string;
+  created_at: string;
+};
+
+export type ReviewSummary = {
+  average: number;
+  count: number;
+  distribution: Record<string, number>;
+};
+
+export type ProductReviews = {
+  summary: ReviewSummary;
+  items: Review[];
+  can_review: boolean;
+  my_review: Review | null;
+};
+
+export type ReviewInput = {
+  rating: number;
+  title: string;
+  body: string;
 };

@@ -1,9 +1,10 @@
 "use client";
 
-import { BarChart3, Boxes, Check, Newspaper, PackageSearch, RefreshCw, Repeat, X } from "lucide-react";
+import { BarChart3, Boxes, Check, MessageSquare, Newspaper, PackageSearch, RefreshCw, Repeat, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { BlogManager } from "@/components/admin/BlogManager";
+import { ReviewsManager } from "@/components/admin/ReviewsManager";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useToast } from "@/components/ui/Toast";
@@ -11,13 +12,14 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, formatDateTime, formatToman, statusLabel, statusTone } from "@/lib/format";
 import type { AdminStats, InventoryItem, Order, Product, Replacement } from "@/lib/types";
 
-type Tab = "overview" | "inventory" | "orders" | "replacements" | "blog";
+type Tab = "overview" | "inventory" | "orders" | "replacements" | "reviews" | "blog";
 
 const tabs: { id: Tab; label: string; icon: typeof BarChart3 }[] = [
   { id: "overview", label: "نمای کلی", icon: BarChart3 },
   { id: "inventory", label: "انبار", icon: Boxes },
   { id: "orders", label: "سفارش‌ها", icon: PackageSearch },
   { id: "replacements", label: "درخواست‌های تعویض", icon: Repeat },
+  { id: "reviews", label: "نظرات", icon: MessageSquare },
   { id: "blog", label: "بلاگ", icon: Newspaper },
 ];
 
@@ -108,7 +110,7 @@ export function AdminPanel({ products }: { products: Product[] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">پنل ادمین</h1>
-          <p className="mt-2 text-sm text-ink-muted">مدیریت انبار، سفارش‌ها، درخواست‌های تعویض، وبلاگ و آمار فروش.</p>
+          <p className="mt-2 text-sm text-ink-muted">مدیریت انبار، سفارش‌ها، درخواست‌های تعویض، نظرات، وبلاگ و آمار فروش.</p>
         </div>
         <Button variant="secondary" size="sm" onClick={load} loading={loading}>
           <RefreshCw className="size-3.5" aria-hidden />
@@ -270,6 +272,8 @@ export function AdminPanel({ products }: { products: Product[] }) {
           {orders.length === 0 ? <p className="px-4 py-8 text-center text-[13px] text-ink-muted">سفارشی ثبت نشده است.</p> : null}
         </div>
       ) : null}
+
+      {tab === "reviews" ? <ReviewsManager /> : null}
 
       {tab === "blog" ? <BlogManager /> : null}
 

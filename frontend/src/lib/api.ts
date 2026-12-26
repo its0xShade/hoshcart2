@@ -16,7 +16,10 @@ import type {
   PostInput,
   PostList,
   Product,
+  ProductReviews,
   Referral,
+  Review,
+  ReviewInput,
   Replacement,
   SupportMessage,
   SupportTicket,
@@ -131,4 +134,12 @@ export const api = {
   compares: () => apiFetch<CompareSummary[]>("/compare"),
   compare: (slug: string) => apiFetch<CompareDetail>(`/compare/${slug}`),
   productLanding: (slug: string) => apiFetch<Landing>(`/products/${slug}/landing`),
+  productReviews: (slug: string) => apiFetch<ProductReviews>(`/products/${slug}/reviews`),
+  submitReview: (slug: string, payload: ReviewInput) =>
+    apiFetch<Review>(`/products/${slug}/reviews`, { method: "POST", body: JSON.stringify(payload) }),
+  deleteMyReview: (slug: string) => apiFetch<{ ok: boolean }>(`/products/${slug}/reviews/mine`, { method: "DELETE" }),
+  adminReviews: (status?: string) => apiFetch<Review[]>(`/admin/reviews${status ? `?status=${status}` : ""}`),
+  adminApproveReview: (id: string) => apiFetch<Review>(`/admin/reviews/${id}/approve`, { method: "POST" }),
+  adminHideReview: (id: string) => apiFetch<Review>(`/admin/reviews/${id}/hide`, { method: "POST" }),
+  adminDeleteReview: (id: string) => apiFetch<{ ok: boolean }>(`/admin/reviews/${id}`, { method: "DELETE" }),
 };

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
+import { StarRating } from "@/components/products/StarRating";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { faDigits, formatToman } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -34,6 +35,14 @@ export function ProductCard({ product }: { product: Product }) {
 
         <h3 className="mt-4 text-lg font-semibold text-ink">{product.name}</h3>
         <p className="mt-1 min-h-[2.6rem] text-[13px] leading-6 text-ink-muted line-clamp-2">{product.tagline}</p>
+        {product.rating_count > 0 ? (
+          <div className="mt-2 flex items-center gap-1.5">
+            <StarRating value={product.rating_average} size={12} />
+            <span className="tabular text-[11px] text-ink-muted">
+              {faDigits(product.rating_average.toFixed(1))} ({faDigits(product.rating_count)} نظر)
+            </span>
+          </div>
+        ) : null}
 
         <div className="mt-5 flex items-end justify-between border-t border-line pt-4">
           <div>

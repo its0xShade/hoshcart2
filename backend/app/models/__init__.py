@@ -10,6 +10,7 @@ from app.models.models import (  # noqa: F401
     Product,
     ReferralReward,
     ReplacementRequest,
+    Review,
     SupportMessage,
     SupportTicket,
     User,

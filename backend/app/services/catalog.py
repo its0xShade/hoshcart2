@@ -4,12 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Product
 from app.schemas.schemas import PlanOut, ProductOut
-from app.services import inventory
+from app.services import inventory, reviews
 
 
 async def serialize_products(session: AsyncSession, products: list[Product]) -> list[ProductOut]:
     plan_ids = [plan.id for product in products for plan in product.plans]
     counts = await inventory.available_counts(session, plan_ids)
+    ratings = await reviews.rating_map(session, [product.id for product in products])
     result: list[ProductOut] = []
     for product in products:
         plans = [
@@ -42,6 +43,8 @@ async def serialize_products(session: AsyncSession, products: list[Product]) -> 
                 plans=plans,
                 stock=sum(p.stock for p in plans),
                 min_price_irr=min((p.price_irr for p in active_plans), default=0),
+                rating_average=ratings.get(product.id, (0, 0))[0],
+                rating_count=ratings.get(product.id, (0, 0))[1],
             )
         )
     return result

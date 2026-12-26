@@ -99,6 +99,8 @@ class ProductOut(ORMModel):
     plans: list[PlanOut] = []
     stock: int = 0
     min_price_irr: int = 0
+    rating_average: float = 0
+    rating_count: int = 0
 
 
 # ── Orders ────────────────────────────────────────────────────────────
@@ -380,3 +382,37 @@ class LandingOut(BaseModel):
     faqs: list[FaqOut]
     comparisons: list[CompareSummaryOut]
     posts: list[PostOut]
+
+
+# ── Reviews ───────────────────────────────────────────────────────────
+class ReviewIn(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    title: str = Field(default="", max_length=120)
+    body: str = Field(default="", max_length=2000)
+
+
+class ReviewOut(BaseModel):
+    id: str
+    product_id: str
+    product_name: str = ""
+    product_slug: str = ""
+    user_name: str
+    rating: int
+    title: str
+    body: str
+    is_verified: bool
+    status: str
+    created_at: datetime
+
+
+class ReviewSummaryOut(BaseModel):
+    average: float = 0
+    count: int = 0
+    distribution: dict[str, int] = {}
+
+
+class ProductReviewsOut(BaseModel):
+    summary: ReviewSummaryOut
+    items: list[ReviewOut]
+    can_review: bool = False
+    my_review: ReviewOut | None = None

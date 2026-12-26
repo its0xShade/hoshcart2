@@ -4,11 +4,14 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Check, ChevronLeft, Scale, ShieldCheck, Sparkles } from "lucide-react";
 
 import { PlanPicker } from "@/components/products/PlanPicker";
+import { ReviewsSection } from "@/components/products/ReviewsSection";
+import { StarRating } from "@/components/products/StarRating";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { serverFetch } from "@/lib/api";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getToken } from "@/lib/auth";
 import { faDigits } from "@/lib/format";
-import type { CompareSummary, Product } from "@/lib/types";
+import { breadcrumbLd, jsonLd, siteUrl } from "@/lib/seo";
+import type { CompareSummary, Product, ProductReviews } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +26,54 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const [product, user, compares] = await Promise.all([
+  const token = await getToken();
+  const [product, user, compares, reviews] = await Promise.all([
     serverFetch<Product>(`/products/${slug}`),
     getCurrentUser(),
     serverFetch<CompareSummary[]>("/compare"),
+    serverFetch<ProductReviews>(`/products/${slug}/reviews`, { token }),
   ]);
   if (!product) notFound();
+  const reviewData: ProductReviews = reviews ?? {
+    summary: { average: 0, count: 0, distribution: {} },
+    items: [],
+    can_review: false,
+    my_review: null,
+  };
+  const ld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description: product.description,
+      brand: { "@type": "Brand", name: product.brand },
+      url: `${siteUrl()}/products/${product.slug}`,
+      offers: product.plans.map((plan) => ({
+        "@type": "Offer",
+        name: plan.name,
+        price: plan.price_irr,
+        priceCurrency: "IRR",
+        availability: plan.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        url: `${siteUrl()}/products/${product.slug}`,
+      })),
+      ...(product.rating_count > 0
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: product.rating_average,
+              reviewCount: product.rating_count,
+              bestRating: 5,
+              worstRating: 1,
+            },
+          }
+        : {}),
+    },
+    breadcrumbLd([
+      { name: "خانه", path: "/" },
+      { name: "محصولات", path: "/products" },
+      { name: product.name, path: `/products/${product.slug}` },
+    ]),
+  ];
   const productCompares = (compares ?? []).filter((item) => item.a.slug === product.slug || item.b.slug === product.slug);
 
   const accent = product.accent || "#7DD3FC";
@@ -36,6 +81,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-6xl px-5 pt-28 pb-10 sm:pt-36">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <nav className="flex items-center gap-1.5 text-[12px] text-ink-faint" aria-label="مسیر صفحه">
         <Link href="/" className="cursor-pointer transition-colors hover:text-ink">
           خانه
@@ -75,6 +121,11 @@ export default async function ProductPage({ params }: Props) {
               </p>
               <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{product.name}</h1>
               <p className="mt-3 text-base leading-8 text-ink-muted">{product.tagline}</p>
+              {product.rating_count > 0 ? (
+                <a href="#reviews" className="mt-3 inline-flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-80">
+                  <StarRating value={product.rating_average} size={15} showValue count={product.rating_count} />
+                </a>
+              ) : null}
               <p className="mt-4 text-sm leading-8 text-ink-muted">{product.description}</p>
 
               {product.features.length > 0 ? (
@@ -157,6 +208,8 @@ export default async function ProductPage({ params }: Props) {
           </p>
         </div>
       </div>
+
+      <ReviewsSection slug={product.slug} user={user} initial={reviewData} />
     </div>
   );
 }

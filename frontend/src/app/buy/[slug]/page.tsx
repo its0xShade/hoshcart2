@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ChevronLeft, CreditCard, Headset, Scale, ShieldCheck,
 
 import { PostCard } from "@/components/blog/PostCard";
 import { PlanPicker } from "@/components/products/PlanPicker";
+import { StarRating } from "@/components/products/StarRating";
 import { FaqAccordion } from "@/components/seo/FaqAccordion";
 import { Button } from "@/components/ui/Button";
 import { serverFetch } from "@/lib/api";
@@ -121,6 +122,14 @@ export default async function BuyLandingPage({ params }: Props) {
                 خرید اکانت {product.name} با تحویل آنی
               </h1>
               <p className="mt-3 text-base leading-8 text-ink-muted">{product.tagline}</p>
+              {product.rating_count > 0 ? (
+                <Link
+                  href={`/products/${product.slug}#reviews`}
+                  className="mt-3 inline-flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-80"
+                >
+                  <StarRating value={product.rating_average} size={15} showValue count={product.rating_count} />
+                </Link>
+              ) : null}
               <p className="mt-4 text-sm leading-8 text-ink-muted">{product.description}</p>
 
               {product.features.length > 0 ? (
