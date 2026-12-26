@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { CreditCard, RefreshCw, Wallet, XCircle } from "lucide-react";
+import { Bell, CreditCard, RefreshCw, Wallet, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -112,6 +112,10 @@ export function OrderActions({ order, user }: { order: Order; user: User }) {
         {!walletOk ? (
           <p className="mt-3 text-[11px] text-amber">موجودی کیف پول برای تمدید کافی نیست؛ از درگاه یا کریپتو استفاده کنید.</p>
         ) : null}
+        <p className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-[11.5px] leading-6 text-ink-faint">
+          <Bell className="mt-0.5 size-3.5 shrink-0 text-ice" aria-hidden />
+          یادآوری تمدید ۳ روز قبل از انقضا به ایمیل و تلگرام شما ارسال می‌شود.
+        </p>
       </div>
     );
   }

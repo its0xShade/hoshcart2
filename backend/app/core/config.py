@@ -52,6 +52,15 @@ class Settings(BaseSettings):
     rate_api_url: str = ""
     rate_cache_ttl_seconds: int = 600
 
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_from_name: str = "هوش کارت"
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() in {"production", "prod"}
@@ -70,6 +79,10 @@ class Settings(BaseSettings):
         if self.is_production:
             raise RuntimeError("VAULT_KEY is required in production")
         return hashlib.sha256(self.secret_key.encode()).digest()
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.smtp_host and self.smtp_from)
 
     @property
     def mock_payments(self) -> bool:

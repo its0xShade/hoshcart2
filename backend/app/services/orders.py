@@ -183,16 +183,34 @@ async def mark_paid(session: AsyncSession, payment: Payment, *, reference: str |
 
     await referral.reward_referrer(session, order)
 
-    notifications.enqueue(
-        session,
-        "order_paid",
-        {
-            "order_id": order.id,
-            "product_name": product.name if product else "",
-            "plan_name": plan.name if plan else "",
-        },
-        user_id=order.user_id,
-    )
+    buyer = await session.get(User, order.user_id)
+    buyer_email = buyer.email if buyer else None
+    expires_label = order.expires_at.strftime("%Y-%m-%d") if order.expires_at else ""
+    if order.renewal_of_order_id:
+        notifications.enqueue(
+            session,
+            "renewal_confirmed",
+            {
+                "order_id": order.id,
+                "product_name": product.name if product else "",
+                "plan_name": plan.name if plan else "",
+                "expires_at": expires_label,
+            },
+            user_id=order.user_id,
+            email=buyer_email,
+        )
+    else:
+        notifications.enqueue(
+            session,
+            "order_paid",
+            {
+                "order_id": order.id,
+                "product_name": product.name if product else "",
+                "plan_name": plan.name if plan else "",
+            },
+            user_id=order.user_id,
+            email=buyer_email,
+        )
     if settings.telegram_admin_chat_id:
         notifications.enqueue(
             session,
@@ -304,6 +322,9 @@ async def renew_reminders(session: AsyncSession) -> int:
     for order in rows:
         plan = await session.get(Plan, order.plan_id)
         product = await session.get(Product, plan.product_id) if plan else None
+        buyer = await session.get(User, order.user_id)
+        expires_at = order.expires_at
+        days_left = max(0, (expires_at - now).days) if expires_at else 0
         notifications.enqueue(
             session,
             "renewal_reminder",
@@ -311,9 +332,12 @@ async def renew_reminders(session: AsyncSession) -> int:
                 "order_id": order.id,
                 "product_name": product.name if product else "",
                 "plan_name": plan.name if plan else "",
-                "expires_at": order.expires_at.strftime("%Y-%m-%d") if order.expires_at else "",
+                "expires_at": expires_at.strftime("%Y-%m-%d") if expires_at else "",
+                "days_left": days_left,
+                "renew_url": f"{settings.frontend_url}/orders/{order.id}",
             },
             user_id=order.user_id,
+            email=buyer.email if buyer else None,
         )
         order.renewal_reminder_sent_at = now
         count += 1
