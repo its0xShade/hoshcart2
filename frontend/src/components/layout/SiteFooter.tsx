@@ -36,6 +36,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/blog" className="cursor-pointer transition-colors hover:text-ink">
+                  وبلاگ هوش کارت
+                </Link>
+              </li>
+              <li>
                 <Link href="/dashboard" className="cursor-pointer transition-colors hover:text-ink">
                   داشبورد مشتری
                 </Link>

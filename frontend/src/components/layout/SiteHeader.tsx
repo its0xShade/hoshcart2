@@ -12,6 +12,7 @@ import type { User } from "@/lib/types";
 
 const links = [
   { href: "/products", label: "محصولات" },
+  { href: "/blog", label: "وبلاگ" },
   { href: "/#how", label: "چطور کار می‌کند" },
   { href: "/#vault", label: "دریافت کد ورود" },
   { href: "/#faq", label: "سوالات پرتکرار" },

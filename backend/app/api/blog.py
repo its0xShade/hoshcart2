@@ -52,12 +52,17 @@ async def list_posts(
 
 
 @router.get("/posts/{slug}", response_model=PostDetailOut)
-async def get_post(slug: str, session: AsyncSession = Depends(get_session)) -> PostDetailOut:
+async def get_post(
+    slug: str,
+    track: bool = Query(default=False),
+    session: AsyncSession = Depends(get_session),
+) -> PostDetailOut:
     post = await blog_service.get_post(session, slug)
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="مقاله پیدا نشد")
-    post.views = (post.views or 0) + 1
-    await session.commit()
+    if track:
+        post.views = (post.views or 0) + 1
+        await session.commit()
     return _post_out(post, detail=True)  # type: ignore[return-value]
 
 
