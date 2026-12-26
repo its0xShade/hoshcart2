@@ -1,73 +1,81 @@
-import { ArrowLeft, KeyRound, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Headphones, ShieldCheck, Sparkles, Zap } from "lucide-react";
 
+import { HeroShowcase } from "@/components/home/HeroShowcase";
 import { Button } from "@/components/ui/Button";
-import { VaultDemo } from "@/components/home/VaultDemo";
+import { Reveal } from "@/components/ui/Reveal";
+import type { Product, Rate } from "@/lib/types";
 
-const stats = [
-  { value: "۶۰ ثانیه", label: "میانگین زمان تحویل" },
-  { value: "۲۴/۷", label: "پشتیبانی هوشمند" },
-  { value: "۳۰ روز", label: "گارانتی تعویض" },
-];
-
-export function Hero() {
+export function Hero({ products, rate = null }: { products: Product[]; rate?: Rate | null }) {
   return (
-    <section className="relative overflow-hidden pt-28 pb-16 sm:pt-36 sm:pb-24">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
-        <div className="text-center lg:text-right">
-          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-soft px-3.5 py-1.5 text-[12px] text-ink-muted backdrop-blur">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-ice opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-ice" />
-            </span>
-            فروشگاه تمام‌خودکار اکانت‌های هوش مصنوعی
-          </div>
+    <section className="relative overflow-hidden pb-14 pt-28 sm:pt-36 lg:pb-20 lg:pt-40">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-10">
+          <div>
+            <Reveal>
+              <p className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold text-ink-muted">
+                <span className="size-2 rounded-full bg-mint shadow-[0_0_0_4px_color-mix(in_srgb,var(--green)_20%,transparent)]" aria-hidden />
+                تحویل کاملاً خودکار در کمتر از ۳۰ ثانیه
+              </p>
+            </Reveal>
 
-          <h1 className="text-balance mt-6 text-[clamp(2rem,4.4vw,3.4rem)] font-bold leading-[1.4] tracking-tight">
-            اکانت هوش مصنوعی را
-            <br />
-            <span className="text-gradient">در چند ثانیه</span> تحویل بگیر.
-          </h1>
+            <Reveal delay={70}>
+              <h1 className="mt-6 text-[length:var(--text-display)] font-extrabold leading-[1.15] text-ink">
+                اکانت اصلی <span className="text-gradient">هوش مصنوعی</span>
+                <br />
+                بدون دردسر کارت ارزی.
+              </h1>
+            </Reveal>
 
-          <p className="text-pretty mx-auto mt-6 max-w-xl text-[15px] leading-8 text-ink-muted sm:text-base lg:mx-0">
-            ChatGPT Plus، Claude Pro، Cursor Pro و بیشتر — پرداخت کن، اکانت را همان لحظه تحویل بگیر و کد ورود را با یک
-            کلیک ببین. حتی نیمه‌شب، بدون انتظار برای ادمین.
-          </p>
+            <Reveal delay={140}>
+              <p className="mt-5 max-w-[50ch] text-[length:var(--text-lead)] leading-[1.9] text-ink-muted">
+                ChatGPT Plus، Claude Pro، Cursor Pro و Perplexity Pro با پرداخت ریالی یا کریپتو، کد ورود خودکار
+                (OTP) و گارانتی تعویض واقعی.
+              </p>
+            </Reveal>
 
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
-            <Button href="/products" size="lg" className="w-full sm:w-auto">
-              خرید اکانت
-              <ArrowLeft className="size-4" aria-hidden />
-            </Button>
-            <Button href="/#how" variant="secondary" size="lg" className="w-full sm:w-auto">
-              <Sparkles className="size-4 text-ice" aria-hidden />
-              چطور کار می‌کند؟
-            </Button>
-          </div>
-
-          <dl className="mt-10 grid grid-cols-3 gap-3 sm:gap-6">
-            {stats.map((stat) => (
-              <div key={stat.label} className="rounded-2xl border border-line bg-surface-soft px-3 py-3.5 text-center lg:text-right">
-                <dt className="text-[11px] text-ink-faint">{stat.label}</dt>
-                <dd className="tabular mt-1 text-lg font-semibold text-ink sm:text-xl">{stat.value}</dd>
+            <Reveal delay={210}>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Button href="/products" size="lg" className="w-full sm:w-auto">
+                  مشاهده و خرید اکانت
+                  <ArrowLeft className="size-4" aria-hidden />
+                </Button>
+                <Button href="/finder" variant="secondary" size="lg" className="w-full sm:w-auto">
+                  <Sparkles className="size-4 text-ice" aria-hidden />
+                  کدام ابزار برای من بهتر است؟
+                </Button>
               </div>
-            ))}
-          </dl>
+            </Reveal>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] text-ink-faint lg:justify-start">
-            <span className="inline-flex items-center gap-1.5">
-              <Zap className="size-3.5 text-ice" aria-hidden /> تحویل آنی پس از پرداخت
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <KeyRound className="size-3.5 text-ice" aria-hidden /> دریافت خودکار کد ورود
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5 text-mint" aria-hidden /> گارانتی تعویض
-            </span>
+            <Reveal delay={280}>
+              <dl className="mt-10 grid max-w-lg grid-cols-3 gap-3 border-t border-[var(--separator)] pt-6">
+                <div>
+                  <dt className="flex items-center gap-1.5 text-xs text-ink-faint">
+                    <Zap className="size-3.5 text-ice" aria-hidden />
+                    سرعت تحویل
+                  </dt>
+                  <dd className="mt-1 text-lg font-extrabold text-ink">آنی و ۲۴/۷</dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1.5 text-xs text-ink-faint">
+                    <ShieldCheck className="size-3.5 text-mint" aria-hidden />
+                    ضمانت خرید
+                  </dt>
+                  <dd className="mt-1 text-lg font-extrabold text-ink">تعویض کامل</dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1.5 text-xs text-ink-faint">
+                    <Headphones className="size-3.5 text-ice" aria-hidden />
+                    پشتیبانی
+                  </dt>
+                  <dd className="mt-1 text-lg font-extrabold text-ink">هوشمند + انسانی</dd>
+                </div>
+              </dl>
+            </Reveal>
           </div>
-        </div>
 
-        <div className="relative">
-          <VaultDemo />
+          <Reveal delay={160}>
+            <HeroShowcase products={products} rate={rate} />
+          </Reveal>
         </div>
       </div>
     </section>

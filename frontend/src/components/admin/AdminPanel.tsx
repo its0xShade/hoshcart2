@@ -148,7 +148,7 @@ export function AdminPanel({ products }: { products: Product[] }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">پنل ادمین</h1>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">پنل ادمین</h1>
           <p className="mt-2 text-sm text-ink-muted">مدیریت محصولات، انبار، سفارش‌ها، تعویض‌ها، نظرات، پشتیبانی، کاربران، اعلان‌ها، وبلاگ و آمار فروش.</p>
         </div>
         <Button variant="secondary" size="sm" onClick={load} loading={loading}>
@@ -157,20 +157,36 @@ export function AdminPanel({ products }: { products: Product[] }) {
         </Button>
       </div>
 
-      <div className="glass flex gap-1 overflow-x-auto rounded-[20px] p-1.5 hide-scrollbar">
+      <div
+        className="glass flex gap-1 overflow-x-auto rounded-full p-1.5 hide-scrollbar"
+        role="tablist"
+        aria-label="بخش‌های پنل ادمین"
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          const index = tabs.findIndex((item) => item.id === tab);
+          const next = (index + (event.key === "ArrowLeft" ? 1 : -1) + tabs.length) % tabs.length;
+          setTab(tabs[next].id);
+          document.getElementById(`admin-tab-${tabs[next].id}`)?.focus();
+        }}
+      >
         {tabs.map((item) => (
           <button
             key={item.id}
+            id={`admin-tab-${item.id}`}
             type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            tabIndex={tab === item.id ? 0 : -1}
             onClick={() => setTab(item.id)}
-            className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] transition-colors ${
-              tab === item.id ? "bg-ice/10 text-ice" : "text-ink-muted hover:bg-surface-soft hover:text-ink"
+            className={`press flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-sm transition-all duration-200 ${
+              tab === item.id ? "bg-[var(--card-bg)] font-bold text-ink shadow-[0_2px_10px_rgba(0,0,0,0.1)]" : "text-ink-muted hover:bg-surface-2 hover:text-ink"
             }`}
           >
             <item.icon className="size-4" aria-hidden />
             {item.label}
             {item.id === "replacements" && stats && stats.pending_replacements > 0 ? (
-              <span className="tabular rounded-full bg-amber/15 px-1.5 py-0.5 text-[10px] text-amber">{faDigits(stats.pending_replacements)}</span>
+              <span className="tabular rounded-full bg-amber/15 px-1.5 py-0.5 text-xs text-amber">{faDigits(stats.pending_replacements)}</span>
             ) : null}
           </button>
         ))}
@@ -185,29 +201,31 @@ export function AdminPanel({ products }: { products: Product[] }) {
               { label: "سفارش‌های موفق", value: faDigits(stats?.orders_paid ?? 0) },
               { label: "موجودی آماده انبار", value: faDigits(stats?.stock_available ?? 0) },
             ].map((item) => (
-              <div key={item.label} className="glass rounded-[22px] p-5">
-                <p className="text-[11px] text-ink-faint">{item.label}</p>
-                <p className="tabular mt-2 text-xl font-bold text-ink">{item.value}</p>
+              <div key={item.label} className="surface rounded-[24px] p-5">
+                <p className="text-xs text-ink-faint">{item.label}</p>
+                <p className="tabular mt-2 text-2xl font-extrabold text-ink">{item.value}</p>
               </div>
             ))}
           </div>
 
-          <div className="glass rounded-[24px] p-5 sm:p-6">
-            <h2 className="text-sm font-semibold text-ink">درآمد ۷ روز اخیر</h2>
+          <div className="surface rounded-[24px] p-5 sm:p-6">
+            <h2 className="text-base font-bold text-ink">درآمد ۷ روز اخیر</h2>
             <div className="mt-6 flex h-44 items-end gap-2 sm:gap-4">
               {(stats?.revenue_by_day ?? []).map((day) => {
                 const height = Math.max(4, Math.round((day.revenue_irr / maxRevenue) * 100));
                 return (
                   <div key={day.date} className="flex h-full flex-1 flex-col items-center gap-2">
-                    <span className="tabular text-[10px] text-ink-faint">{day.revenue_irr > 0 ? formatToman(day.revenue_irr) : "—"}</span>
+                    <span className="tabular text-xs text-ink-faint">{day.revenue_irr > 0 ? formatToman(day.revenue_irr) : "۰"}</span>
                     <div className="flex w-full flex-1 items-end">
                       <div
-                        className="w-full rounded-t-lg bg-gradient-to-t from-ice/20 to-ice/70 transition-all duration-500"
+                        className="w-full rounded-t-[8px] bg-[linear-gradient(180deg,var(--accent),color-mix(in_srgb,var(--accent)_50%,transparent))]"
                         style={{ height: `${height}%` }}
                         title={`${day.date}: ${day.revenue_irr}`}
                       />
                     </div>
-                    <span className="tabular text-[10px] text-ink-muted">{day.date.slice(5)}</span>
+                    <span className="tabular text-xs text-ink-muted">
+                      {new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric" }).format(new Date(day.date))}
+                    </span>
                   </div>
                 );
               })}
@@ -215,17 +233,17 @@ export function AdminPanel({ products }: { products: Product[] }) {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="glass rounded-[22px] p-5">
-              <p className="text-[11px] text-ink-faint">نرخ لحظه‌ای دلار</p>
+            <div className="surface rounded-[24px] p-5">
+              <p className="text-xs text-ink-faint">نرخ لحظه‌ای دلار</p>
               <p className="tabular mt-2 text-lg font-bold text-ink">
-                {status ? `${formatToman(status.rate.usd_toman * 10)} تومان` : "—"}
+                {status ? `${formatToman(status.rate.usd_toman * 10)} تومان` : "ثبت نشده"}
               </p>
-              <p className="mt-1 text-[11px] text-ink-faint">
+              <p className="mt-1 text-xs text-ink-faint">
                 {status ? (status.rate.source === "live" ? "نرخ زنده" : status.rate.stale ? "نرخ دستی (آفلاین)" : "نرخ دستی") : ""}
               </p>
             </div>
-            <div className="glass rounded-[22px] p-5">
-              <p className="text-[11px] text-ink-faint">کانال‌های اطلاع‌رسانی</p>
+            <div className="surface rounded-[24px] p-5">
+              <p className="text-xs text-ink-faint">کانال‌های اطلاع‌رسانی</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <StatusPill tone={status?.email_enabled ? "mint" : "muted"}>
                   {status?.email_enabled ? "ایمیل فعال" : "ایمیل غیرفعال"}
@@ -234,26 +252,26 @@ export function AdminPanel({ products }: { products: Product[] }) {
                   {status?.telegram_enabled ? "تلگرام فعال" : "تلگرام غیرفعال"}
                 </StatusPill>
               </div>
-              <p className="mt-2 text-[11px] text-ink-faint">
+              <p className="mt-2 text-xs text-ink-faint">
                 {status?.mock_payments ? "درگاه پرداخت آزمایشی" : "درگاه پرداخت واقعی"}
               </p>
             </div>
-            <div className="glass rounded-[22px] p-5">
-              <p className="text-[11px] text-ink-faint">محتوای سایت</p>
+            <div className="surface rounded-[24px] p-5">
+              <p className="text-xs text-ink-faint">محتوای سایت</p>
               <p className="tabular mt-2 text-lg font-bold text-ink">
-                {faDigits(status?.counts.posts ?? 0)} مقاله · {faDigits(status?.counts.reviews ?? 0)} نظر
+                {faDigits(status?.counts.posts ?? 0)} مقاله، {faDigits(status?.counts.reviews ?? 0)} نظر
               </p>
-              <p className="mt-1 text-[11px] text-ink-faint">
-                {faDigits(status?.counts.products ?? 0)} محصول · {faDigits(status?.counts.plans ?? 0)} پلن
+              <p className="mt-1 text-xs text-ink-faint">
+                {faDigits(status?.counts.products ?? 0)} محصول، {faDigits(status?.counts.plans ?? 0)} پلن
               </p>
             </div>
-            <div className="glass rounded-[22px] p-5">
-              <p className="text-[11px] text-ink-faint">کاربران و سفارش‌ها</p>
+            <div className="surface rounded-[24px] p-5">
+              <p className="text-xs text-ink-faint">کاربران و سفارش‌ها</p>
               <p className="tabular mt-2 text-lg font-bold text-ink">
-                {faDigits(status?.counts.users ?? 0)} کاربر · {faDigits(status?.counts.orders ?? 0)} سفارش
+                {faDigits(status?.counts.users ?? 0)} کاربر، {faDigits(status?.counts.orders ?? 0)} سفارش
               </p>
-              <p className="mt-1 text-[11px] text-ink-faint">
-                {faDigits(status?.counts.open_tickets ?? 0)} تیکت باز · محیط: {status?.environment ?? "—"}
+              <p className="mt-1 text-xs text-ink-faint">
+                {faDigits(status?.counts.open_tickets ?? 0)} تیکت باز، محیط: {status?.environment ?? "ثبت نشده"}
               </p>
             </div>
           </div>
@@ -264,31 +282,31 @@ export function AdminPanel({ products }: { products: Product[] }) {
 
       {tab === "inventory" ? (
         <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="glass-strong rounded-[24px] p-5 sm:p-6">
-            <h2 className="text-sm font-semibold text-ink">افزودن اکانت به انبار</h2>
-            <p className="mt-1.5 text-[12px] leading-6 text-ink-muted">
-              هر خط یک اکانت با قالب <span className="ltr-isolate font-mono text-[11px] text-ink">email|password|totp_secret|notes</span> — اطلاعات قبل از ذخیره با AES-256-GCM رمزنگاری می‌شود.
+          <div className="surface rounded-[24px] p-5 sm:p-6">
+            <h2 className="text-base font-bold text-ink">افزودن اکانت به انبار</h2>
+            <p className="mt-1.5 text-[13px] leading-6 text-ink-muted">
+              هر خط یک اکانت با قالب <span className="ltr-isolate text-ink">email|password|totp_secret|notes</span>، اطلاعات قبل از ذخیره با AES-256-GCM رمزنگاری می‌شود.
             </p>
-            <label htmlFor="plan" className="mt-4 mb-1.5 block text-[12px] text-ink-muted">
+            <label htmlFor="plan" className="mt-4 mb-1.5 block text-[13px] text-ink-muted">
               پلن
             </label>
             <select
               id="plan"
               value={planId}
               onChange={(e) => setPlanId(e.target.value)}
-              className="h-12 w-full cursor-pointer rounded-[14px] border border-line bg-surface-2 px-3 text-sm text-ink focus:border-ice/50 focus:outline-none"
+              className="field cursor-pointer"
             >
               {products.map((product) => (
                 <optgroup key={product.id} label={product.name}>
                   {product.plans.map((plan) => (
                     <option key={plan.id} value={plan.id}>
-                      {product.name} — {plan.name}
+                      {product.name} / {plan.name}
                     </option>
                   ))}
                 </optgroup>
               ))}
             </select>
-            <label htmlFor="bulk" className="mt-4 mb-1.5 block text-[12px] text-ink-muted">
+            <label htmlFor="bulk" className="mt-4 mb-1.5 block text-[13px] text-ink-muted">
               اکانت‌ها
             </label>
             <textarea
@@ -298,21 +316,21 @@ export function AdminPanel({ products }: { products: Product[] }) {
               dir="ltr"
               rows={7}
               placeholder={"user1@example.com|Passw0rd!|JBSWY3DPEHPK3PXP|note\nuser2@example.com|Passw0rd!"}
-              className="w-full rounded-[14px] border border-line bg-surface-soft p-3.5 font-mono text-[12px] leading-6 text-ink placeholder:text-ink-faint focus:border-ice/50 focus:outline-none"
+              className="field h-auto min-h-32 py-3 font-mono text-[13px] leading-6"
             />
             <Button onClick={addInventory} loading={busy === "inventory"} className="mt-4 w-full">
               افزودن به انبار
             </Button>
           </div>
 
-          <div className="glass rounded-[24px] p-5 sm:p-6">
-            <h2 className="text-sm font-semibold text-ink">موجودی انبار</h2>
+          <div className="surface rounded-[24px] p-5 sm:p-6">
+            <h2 className="text-base font-bold text-ink">موجودی انبار</h2>
             <div className="mt-4 max-h-[420px] space-y-2 overflow-y-auto pe-1">
               {inventory.length === 0 ? (
-                <p className="text-[13px] text-ink-muted">آیتمی در انبار نیست.</p>
+                <p className="text-sm text-ink-muted">آیتمی در انبار نیست.</p>
               ) : (
                 inventory.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-soft px-3.5 py-2.5 text-[12px]">
+                  <div key={item.id} className="flex items-center justify-between gap-3 border-b border-line py-3 text-sm">
                     <span className="ltr-isolate font-mono text-ink-faint">{item.id.slice(0, 8)}</span>
                     <span className="text-ink-muted">{formatDateTime(item.created_at)}</span>
                     <StatusPill tone={statusToneMap[item.status] ?? "muted"}>{statusLabelMap[item.status] ?? item.status}</StatusPill>
@@ -325,36 +343,59 @@ export function AdminPanel({ products }: { products: Product[] }) {
       ) : null}
 
       {tab === "orders" ? (
-        <div className="glass overflow-hidden rounded-[24px]">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-right text-[13px]">
-              <thead className="border-b border-line text-[11px] text-ink-faint">
-                <tr>
-                  <th className="px-4 py-3 font-medium">محصول</th>
-                  <th className="px-4 py-3 font-medium">پلن</th>
-                  <th className="px-4 py-3 font-medium">مبلغ</th>
-                  <th className="px-4 py-3 font-medium">روش</th>
-                  <th className="px-4 py-3 font-medium">وضعیت</th>
-                  <th className="px-4 py-3 font-medium">تاریخ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {orders.map((order) => (
-                  <tr key={order.id} className="transition-colors hover:bg-surface-soft">
-                    <td className="px-4 py-3 text-ink">{order.product_name}</td>
-                    <td className="px-4 py-3 text-ink-muted">{order.plan_name}</td>
-                    <td className="tabular px-4 py-3 text-ink">{formatToman(order.amount_irr)}</td>
-                    <td className="px-4 py-3 text-ink-muted">{order.payment_method}</td>
-                    <td className="px-4 py-3">
-                      <StatusPill tone={statusTone(order.status)}>{statusLabel(order.status)}</StatusPill>
-                    </td>
-                    <td className="px-4 py-3 text-ink-faint">{formatDateTime(order.created_at)}</td>
+        <div>
+          <div className="surface hidden overflow-hidden rounded-[24px] md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-sm">
+                <thead className="border-b border-[var(--separator)] text-xs text-ink-faint">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">محصول</th>
+                    <th className="px-4 py-3 font-medium">پلن</th>
+                    <th className="px-4 py-3 font-medium">مبلغ</th>
+                    <th className="px-4 py-3 font-medium">روش</th>
+                    <th className="px-4 py-3 font-medium">وضعیت</th>
+                    <th className="px-4 py-3 font-medium">تاریخ</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[var(--separator)]">
+                  {orders.map((order) => (
+                    <tr key={order.id} className="transition-colors hover:bg-[var(--surface-2)]">
+                      <td className="px-4 py-3 font-medium text-ink">{order.product_name}</td>
+                      <td className="px-4 py-3 text-ink-muted">{order.plan_name}</td>
+                      <td className="tabular px-4 py-3 text-ink">{formatToman(order.amount_irr)}</td>
+                      <td className="px-4 py-3 text-ink-muted">{order.payment_method}</td>
+                      <td className="px-4 py-3">
+                        <StatusPill tone={statusTone(order.status)}>{statusLabel(order.status)}</StatusPill>
+                      </td>
+                      <td className="px-4 py-3 text-ink-faint">{formatDateTime(order.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {orders.length === 0 ? <p className="px-4 py-8 text-center text-sm text-ink-muted">سفارشی ثبت نشده است.</p> : null}
           </div>
-          {orders.length === 0 ? <p className="px-4 py-8 text-center text-[13px] text-ink-muted">سفارشی ثبت نشده است.</p> : null}
+
+          <div className="space-y-2.5 md:hidden">
+            {orders.map((order) => (
+              <div key={order.id} className="surface rounded-[20px] p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-ink">{order.product_name}</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">{order.plan_name}</p>
+                  </div>
+                  <StatusPill tone={statusTone(order.status)}>{statusLabel(order.status)}</StatusPill>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 text-xs text-ink-faint">
+                  <span className="tabular font-semibold text-ink">{formatToman(order.amount_irr)} تومان</span>
+                  <span>{formatDateTime(order.created_at)}</span>
+                </div>
+              </div>
+            ))}
+            {orders.length === 0 ? (
+              <div className="surface rounded-[20px] p-8 text-center text-sm text-ink-muted">سفارشی ثبت نشده است.</div>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -373,19 +414,19 @@ export function AdminPanel({ products }: { products: Product[] }) {
       {tab === "replacements" ? (
         <div className="space-y-3">
           {replacements.length === 0 ? (
-            <div className="glass rounded-[24px] p-8 text-center text-[13px] text-ink-muted">درخواست تعویضی ثبت نشده است.</div>
+            <div className="surface rounded-[24px] p-8 text-center text-sm text-ink-muted">درخواست تعویضی ثبت نشده است.</div>
           ) : (
             replacements.map((request) => (
-              <div key={request.id} className="glass flex flex-col gap-3 rounded-[22px] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div key={request.id} className="surface flex flex-col gap-3 rounded-[24px] p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2.5">
-                    <span className="ltr-isolate font-mono text-[12px] text-ink-muted">#{request.order_id.slice(0, 8)}</span>
+                    <span className="ltr-isolate font-mono text-[13px] text-ink-muted">#{request.order_id.slice(0, 8)}</span>
                     <StatusPill tone={request.status === "pending" ? "amber" : request.status === "approved" ? "mint" : "muted"}>
                       {request.status === "pending" ? "در انتظار بررسی" : request.status === "approved" ? "تأییدشده" : "ردشده"}
                     </StatusPill>
                   </div>
-                  <p className="mt-2 text-[13px] leading-6 text-ink">{request.reason || "بدون توضیح"}</p>
-                  <p className="mt-1 text-[11px] text-ink-faint">{formatDateTime(request.created_at)}</p>
+                  <p className="mt-2 text-sm leading-6 text-ink">{request.reason || "بدون توضیح"}</p>
+                  <p className="mt-1 text-xs text-ink-faint">{formatDateTime(request.created_at)}</p>
                 </div>
                 {request.status === "pending" ? (
                   <div className="flex shrink-0 gap-2">

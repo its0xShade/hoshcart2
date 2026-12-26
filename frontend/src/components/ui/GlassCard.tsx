@@ -3,18 +3,32 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 type Props = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
   strong?: boolean;
+  solid?: boolean;
   hover?: boolean;
-  glow?: string;
+  rim?: boolean;
   className?: string;
 };
 
-export function GlassCard({ children, strong = false, hover = false, glow, className = "", style, ...rest }: Props) {
-  const classes = [strong ? "glass-strong" : "glass", hover ? "glass-hover" : "", "rounded-[24px]", className]
+export function GlassCard({
+  children,
+  strong = false,
+  solid = false,
+  hover = false,
+  rim = false,
+  className = "",
+  style,
+  ...rest
+}: Props) {
+  const classes = [
+    solid ? "surface" : strong ? "glass-strong" : "glass",
+    hover ? "glass-hover" : "",
+    rim ? "rim" : "",
+    "rounded-[28px]",
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
-  const mergedStyle: CSSProperties = glow
-    ? { ...style, backgroundImage: `radial-gradient(120% 90% at 85% 0%, ${glow}1f 0%, transparent 55%), var(--glass-bg)` }
-    : (style ?? {});
+  const mergedStyle: CSSProperties = style ?? {};
   return (
     <div className={classes} style={mergedStyle} {...rest}>
       {children}

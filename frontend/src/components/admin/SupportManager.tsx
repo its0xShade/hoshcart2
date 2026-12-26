@@ -99,20 +99,21 @@ export function SupportManager() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <Headset className="size-4 text-ice" aria-hidden />
             پشتیبانی و تیکت‌ها
           </h2>
-          <p className="mt-1.5 text-[12px] text-ink-muted">{faDigits(tickets.length)} گفتگو در این فیلتر</p>
+          <p className="mt-1.5 text-[13px] text-ink-muted">{faDigits(tickets.length)} گفتگو در این فیلتر</p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="glass flex gap-1 rounded-[16px] p-1">
+          <div className="glass flex gap-1 rounded-[18px] p-1">
             {filters.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setFilter(item.id)}
-                className={`cursor-pointer rounded-xl px-3 py-1.5 text-[12px] transition-colors ${
+                aria-pressed={filter === item.id}
+                className={`inline-flex min-h-11 cursor-pointer items-center rounded-[18px] px-3 py-1.5 text-[13px] transition-colors sm:min-h-9 ${
                   filter === item.id ? "bg-ice/10 text-ice" : "text-ink-muted hover:bg-surface-soft hover:text-ink"
                 }`}
               >
@@ -130,51 +131,51 @@ export function SupportManager() {
       <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
         <div className="space-y-2.5">
           {loading ? (
-            <div className="glass rounded-[22px] p-8 text-center text-[13px] text-ink-muted">در حال بارگذاری…</div>
+            <div className="glass rounded-[18px] p-8 text-center text-sm text-ink-muted">در حال بارگذاری…</div>
           ) : tickets.length === 0 ? (
-            <div className="glass rounded-[22px] p-8 text-center text-[13px] text-ink-muted">گفتگویی در این فیلتر نیست.</div>
+            <div className="glass rounded-[18px] p-8 text-center text-sm text-ink-muted">گفتگویی در این فیلتر نیست.</div>
           ) : (
             tickets.map((ticket) => (
               <button
                 key={ticket.id}
                 type="button"
                 onClick={() => openTicket(ticket.id)}
-                className={`glass glass-hover block w-full cursor-pointer rounded-[20px] p-4 text-right transition-colors ${
+                className={`glass glass-hover block w-full cursor-pointer rounded-[18px] p-4 text-right transition-colors ${
                   selectedId === ticket.id ? "border-ice/40" : ""
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-medium text-ink">{ticket.subject}</p>
-                    <p className="mt-0.5 truncate text-[11.5px] text-ink-muted">
-                      {ticket.user_name || "کاربر"} · {ticket.user_email ?? "—"}
+                    <p className="truncate text-sm font-medium text-ink">{ticket.subject}</p>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">
+                      {ticket.user_name || "کاربر"}، {ticket.user_email ?? "ثبت نشده"}
                     </p>
                   </div>
                   <StatusPill tone={statusTone[ticket.status] ?? "muted"}>
                     {statusLabel[ticket.status] ?? ticket.status}
                   </StatusPill>
                 </div>
-                <p className="mt-2 line-clamp-1 text-[11.5px] text-ink-faint">{ticket.last_message}</p>
-                <p className="mt-1.5 text-[10.5px] text-ink-faint">
-                  {faDigits(ticket.message_count)} پیام · {formatDateTime(ticket.updated_at)}
+                <p className="mt-2 line-clamp-1 text-xs text-ink-faint">{ticket.last_message}</p>
+                <p className="mt-1.5 text-xs text-ink-faint">
+                  {faDigits(ticket.message_count)} پیام، {formatDateTime(ticket.updated_at)}
                 </p>
               </button>
             ))
           )}
         </div>
 
-        <div className="glass-strong min-h-80 rounded-[24px] p-5">
+        <div className="glass-strong min-h-80 rounded-[18px] p-5">
           {!selectedId ? (
-            <p className="py-16 text-center text-[13px] text-ink-muted">یک گفتگو را از لیست انتخاب کنید.</p>
+            <p className="py-16 text-center text-sm text-ink-muted">یک گفتگو را از لیست انتخاب کنید.</p>
           ) : detailLoading ? (
-            <p className="py-16 text-center text-[13px] text-ink-muted">در حال بارگذاری گفتگو…</p>
+            <p className="py-16 text-center text-sm text-ink-muted">در حال بارگذاری گفتگو…</p>
           ) : detail ? (
             <div className="flex h-full flex-col">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
                 <div>
-                  <h3 className="text-[14px] font-semibold text-ink">{detail.ticket.subject}</h3>
-                  <p className="mt-1 text-[11.5px] text-ink-muted">
-                    {detail.ticket.user_name || "کاربر"} · {detail.ticket.user_email ?? "—"}
+                  <h3 className="text-[15px] font-semibold text-ink">{detail.ticket.subject}</h3>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {detail.ticket.user_name || "کاربر"}، {detail.ticket.user_email ?? "ثبت نشده"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -194,7 +195,7 @@ export function SupportManager() {
                 {detail.messages.map((message) => (
                   <div
                     key={message.id}
-                    className={`max-w-[85%] rounded-2xl border px-3.5 py-2.5 text-[12.5px] leading-7 ${
+                    className={`max-w-[85%] rounded-[18px] border px-3.5 py-2.5 text-[13px] leading-7 ${
                       message.role === "user"
                         ? "ms-auto border-line bg-surface-soft text-ink"
                         : message.role === "admin"
@@ -202,8 +203,8 @@ export function SupportManager() {
                           : "border-ice/25 bg-ice/10 text-ink"
                     }`}
                   >
-                    <p className="mb-1 text-[10.5px] text-ink-faint">
-                      {message.role === "user" ? "کاربر" : message.role === "admin" ? "پشتیبانی (ادمین)" : "هوشیار"} ·{" "}
+                    <p className="mb-1 text-xs text-ink-faint">
+                      {message.role === "user" ? "کاربر" : message.role === "admin" ? "پشتیبانی (ادمین)" : "هوشیار"} ،{" "}
                       {formatDateTime(message.created_at)}
                     </p>
                     <p className="whitespace-pre-line">{message.content}</p>
@@ -212,7 +213,7 @@ export function SupportManager() {
               </div>
 
               <div className="mt-4 border-t border-line pt-4">
-                <label htmlFor="admin-reply" className="mb-1.5 block text-[12px] text-ink-muted">
+                <label htmlFor="admin-reply" className="mb-1.5 block text-[13px] text-ink-muted">
                   پاسخ شما
                 </label>
                 <textarea
@@ -221,7 +222,7 @@ export function SupportManager() {
                   onChange={(e) => setReply(e.target.value)}
                   rows={3}
                   placeholder="پاسخ خود را بنویسید…"
-                  className="w-full rounded-[14px] border border-line bg-surface-soft p-3 text-[13px] leading-7 text-ink placeholder:text-ink-faint focus:border-ice/50 focus:outline-none"
+                  className="field h-auto min-h-24 py-3 text-sm leading-7"
                 />
                 <Button onClick={sendReply} loading={busy === "reply"} size="sm" className="mt-3">
                   <Send className="size-3.5" aria-hidden />

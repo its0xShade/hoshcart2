@@ -8,7 +8,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/dashboard");
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-28 pb-10 sm:pt-36">
+    <div className="mx-auto max-w-[1240px] px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
         <DashboardNav user={user} />
         <div className="min-w-0">{children}</div>

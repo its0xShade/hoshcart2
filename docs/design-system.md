@@ -1,57 +1,55 @@
-# سیستم طراحی هوش کارت — Liquid Glass روی بوم ابسیدین
+# HooshCard Design System — Liquid Glass (iOS 26)
 
-این سند مکمل `design-system/hooshcard/MASTER.md` است و تصمیم‌های نهایی برند را ثبت می‌کند. هرجا تضاد باشد، این سند اولویت دارد.
+Implementation reference for the direction in [`DESIGN.md`](../DESIGN.md). All tokens live in `frontend/src/app/globals.css`.
 
-## ۱. فلسفه بصری
-- **بوم ابسیدین:** پس‌زمینه تقریباً مشکی با ته‌رنگ سرمه‌ای (`#05070C`) و نورپردازی محیطی محو آبی یخی.
-- **شیشه مایع واقعی:** کارت‌ها با `backdrop-filter`، گرادیان شفاف عمودی، بوردر ۱ پیکسلی روشن و هایلایت لبه بالایی (inset specular). روی موبایل بلور سبک‌تر می‌شود تا نرخ فریم حفظ شود.
-- **بدون AI slop:** بدون گرادیان‌های بنفش-صورتی کلیشه‌ای، بدون ایموجی به‌جای آیکون، بدون کارت‌های تکراری بی‌روح، بدون انیمیشن‌های بی‌هدف. هر عنصر باید دلیل وجودی داشته باشد.
-- **جزئیات سنیور:** اعداد جدولی (`tabular-nums`)، ایزوله‌سازی LTR برای ایمیل/رمز/OTP، فوکوس‌رینگ واضح، احترام به `prefers-reduced-motion`، حالت‌های خالی و لودینگ طراحی‌شده.
+## Tokens
 
-## ۲. پالت رنگ (Dark-first)
-| نقش | مقدار | کاربرد |
-|---|---|---|
-| canvas | `#05070C` | پس‌زمینه اصلی |
-| canvas-raised | `#0A101B` | بخش‌های تیره‌تر |
-| ink | `#EAF2FF` | متن اصلی |
-| ink-muted | `#93A4BF` | متن ثانویه |
-| ink-faint | `#5B6B85` | متن کم‌اهمیت |
-| ice | `#7DD3FC` | اکسنت اصلی / CTA |
-| ice-strong | `#38BDF8` | هاور و گرادیان CTA |
-| navy | `#1E3A8A` | نور محیطی |
-| mint | `#34D399` | موفقیت / آنلاین |
-| amber | `#FBBF24` | هشدار / در انتظار پرداخت |
-| rose | `#FB7185` | خطا / ناموجود |
+| Group | Tokens |
+| --- | --- |
+| Surfaces | `--bg`, `--bg-2`, `--bg-3`, `--card-bg`, `--surface`, `--surface-2`, `--surface-soft`, `--fill` |
+| Glass | `--glass-bg`, `--glass-bg-strong`, `--glass-border`, `--glass-highlight`, `--glass-shadow` |
+| Labels | `--label`, `--label-2`, `--label-3`, `--separator`, `--separator-strong` |
+| System colors | `--accent` (`#0071E3` / `#0A84FF`), `--accent-strong`, `--green`, `--orange`, `--red`, `--indigo`, `--cyan`, `--pink` |
+| Type | `--face-body`, `--face-display`, `--text-display`, `--text-display-s`, `--text-section`, `--text-title`, `--text-lead` |
+| Shape | `--r-xs: 10px`, `--r-sm: 14px`, `--r-md: 20px`, `--r-lg: 28px`, `--r-xl: 36px`, `--r-pill: 999px` |
+| Motion | `--ease-out`, `--spring`, `--dur-micro`, `--dur-short`, `--dur-long` |
 
-نسبت کنتراست متن اصلی روی canvas حداقل 4.5:1 و برای متن‌های بزرگ 3:1 رعایت می‌شود.
+Tailwind utilities are mapped in `@theme inline`: `bg-canvas`, `bg-paper-2`, `bg-surface`, `bg-surface-2`, `text-ink`, `text-ink-muted`, `text-ink-faint`, `text-ice`, `text-mint`, `text-amber`, `text-rose`, `border-line`, `border-line-strong`, `font-sans`, `font-display`.
 
-## ۳. تایپوگرافی
-- **فونت:** وزیرمتن (Vazirmatn) متغیر، وزن‌های 300 تا 700. اعداد با `font-variant-numeric: tabular-nums`.
-- **مقیاس:** display `clamp(2.5rem, 6vw, 4.75rem)` / h1 `clamp(2rem, 4vw, 3rem)` / h2 `1.75rem` / body `1rem` با line-height 1.8 برای فارسی.
-- **RTL:** جهت صفحه `rtl`؛ فاصله‌ها با ویژگی‌های منطقی (`ms/me`, `ps/pe`). ایمیل، رمز، کد OTP و آدرس‌ها داخل `dir="ltr"` با `unicode-bidi: isolate`.
+## Utility classes
 
-## ۴. فاصله و شعاع
-- مقیاس فاصله ۴px پایه: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96.
-- شعاع: کارت‌ها 24px، دکمه‌ها 14px، چیپ‌ها 999px، مودال 28px.
-- سایه: سایه‌های نرم و کم‌رنگ + هایلایت داخلی؛ سایه‌های سیاه سنگین ممنوع.
+- `.glass` / `.glass-strong` — translucent material with blur, saturation, rim, and inset highlight.
+- `.glass-hover` — lift + shadow transition for interactive cards.
+- `.surface` / `.surface-2` / `.elevated` — solid grouped surfaces.
+- `.rim` — specular gradient rim for hero cards and primary controls.
+- `.text-gradient` — blue → indigo → cyan gradient text.
+- `.press` — active scale 0.97.
+- `.reveal` / `.reveal--in` — scroll reveal (scoped under `html.js`).
+- `.marquee-track` — infinite brand marquee (pauses on hover, disabled for reduced motion).
+- `.float-slow` / `.float-slower` — gentle vertical float for hero mockups.
+- `.ltr-isolate`, `.tabular`, `.hide-scrollbar`, `.tag`, `.hairline`.
 
-## ۵. حرکت (Motion)
-- مدت‌ها: میکرو 150–200ms، ورود 300–450ms، صفحه 500ms. منحنی: `cubic-bezier(0.22, 1, 0.36, 1)`.
-- فقط `transform` و `opacity` انیمیت می‌شوند. `prefers-reduced-motion` همه را غیرفعال می‌کند.
-- افکت‌های محیطی: حباب‌های نورانی با حرکت آرام (۲۰ ثانیه+) و وضوح پایین.
+## Components
 
-## ۶. کامپوننت‌ها
-- **GlassCard:** شیشه + بوردر + هایلایت لبه + اختیاری درخشش محیطی.
-- **Button:** primary (گرادیان یخی)، secondary (شیشه‌ای)، ghost، danger. همه با فوکوس‌رینگ ۲px آبی.
-- **OTP Vault:** نمایش کد ۶ رقمی با حلقه شمارش معکوس و دکمه کپی؛ حس «گاوصندوق».
-- **ProductCard:** آیکون برند + نام + قیمت شروع + موجودى + CTA.
-- **StatusPill:** وضعیت سفارش با رنگ معنایی و نقطه وضعیت.
+| Component | File | Notes |
+| --- | --- | --- |
+| `Button` | `components/ui/Button.tsx` | `primary` (blue), `secondary` (glass), `ghost`, `danger`; sizes `sm` 44px, `md` 48px, `lg` 56px |
+| `Input` / `Textarea` | `components/ui/Input.tsx` | filled 14px radius, blue focus ring, `aria-invalid` + `aria-describedby` |
+| `GlassCard` | `components/ui/GlassCard.tsx` | `glass`, `strong`, `hover`, `rim` variants |
+| `StatusPill` | `components/ui/StatusPill.tsx` | tinted capsule with optional dot |
+| `Toast` | `components/ui/Toast.tsx` | glass capsule, `role="status"` |
+| `Reveal` | `components/ui/Reveal.tsx` | IntersectionObserver reveal with delay |
+| `ThemeToggle` | `components/theme/ThemeToggle.tsx` | segmented light / dark / system |
+| `SiteHeader` | `components/layout/SiteHeader.tsx` | floating glass nav, account menu, mobile sheet, search |
+| `BottomTabBar` | `components/layout/BottomTabBar.tsx` | floating iOS tab bar on mobile |
+| `AmbientBackground` | `components/layout/AmbientBackground.tsx` | fixed mesh gradient + drifting orbs |
+| `BrandMark` | `components/ui/BrandMark.tsx` | inline SVG marks for OpenAI, Anthropic, Cursor, Perplexity |
 
-## ۷. چک‌لیست پیش از تحویل
-- [ ] هیچ ایموجی به‌عنوان آیکون استفاده نشده (Lucide SVG)
-- [ ] `cursor-pointer` روی همه عناصر کلیک‌پذیر
-- [ ] فوکوس‌رینگ کیبورد در همه کنترل‌ها
-- [ ] کنتراست 4.5:1
-- [ ] بدون اسکرول افقی در 375px
-- [ ] `prefers-reduced-motion` رعایت شده
-- [ ] حالت‌های خالی/خطا/لودینگ طراحى شده
+## Rules
+
+1. Glass only on controls, navigation, and spotlight surfaces; content uses `.surface`.
+2. Radius hierarchy: cards 28px, inner blocks 20px, fields 14px, pills 999px.
+3. Never hardcode colors in components; use tokens or Tailwind mappings.
+4. Wrap Latin product names in `<bdi>` inside Persian sentences; isolate numbers and codes with `.ltr-isolate`.
+5. Every interactive element is at least 44px tall on touch and has a visible focus ring.
+6. Respect `prefers-reduced-motion`, `prefers-reduced-transparency`, and `prefers-contrast: more`.

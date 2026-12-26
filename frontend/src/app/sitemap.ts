@@ -19,8 +19,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/products`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
-    { url: `${base}/blog`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    { url: `${base}/finder`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },
+    { url: `${base}/deals`, lastModified: now, changeFrequency: "daily", priority: 0.85 },
     { url: `${base}/compare`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/blog`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    { url: `${base}/prompts`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/guides`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/faq`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/teams`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/status`, lastModified: now, changeFrequency: "hourly", priority: 0.6 },
+    { url: `${base}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/warranty`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
+    { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
   ];
 
   const productRoutes: MetadataRoute.Sitemap = (products ?? []).map((product) => ({

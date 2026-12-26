@@ -176,17 +176,17 @@ export function BlogManager() {
   }
 
   const selectClass =
-    "h-12 w-full cursor-pointer rounded-[14px] border border-line bg-surface-2 px-3 text-sm text-ink focus:border-ice/50 focus:outline-none";
+    "field cursor-pointer";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <Newspaper className="size-4 text-ice" aria-hidden />
             مدیریت وبلاگ
           </h2>
-          <p className="mt-1.5 text-[12px] text-ink-muted">
+          <p className="mt-1.5 text-[13px] text-ink-muted">
             {faDigits(posts.length)} مقاله و {faDigits(categories.length)} دسته‌بندی
           </p>
         </div>
@@ -197,13 +197,13 @@ export function BlogManager() {
       </div>
 
       {formOpen ? (
-        <div className="glass-strong rounded-[24px] p-5 sm:p-6">
+        <div className="glass-strong rounded-[18px] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-ink">{editingId ? "ویرایش مقاله" : "مقاله جدید"}</h3>
+            <h3 className="text-base font-bold text-ink">{editingId ? "ویرایش مقاله" : "مقاله جدید"}</h3>
             <button
               type="button"
               onClick={closeForm}
-              className="grid size-9 cursor-pointer place-items-center rounded-xl text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+              className="grid size-11 cursor-pointer place-items-center rounded-[18px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
               aria-label="بستن فرم"
             >
               <X className="size-4" aria-hidden />
@@ -247,17 +247,17 @@ export function BlogManager() {
               value={form.content_md}
               onChange={(e) => setField("content_md", e.target.value)}
               rows={12}
-              className="font-mono text-[12.5px] leading-7"
+              className="font-mono text-[13px] leading-7"
               placeholder={"## عنوان بخش\n\nمتن پاراگراف با **تأکید** و [لینک](/products).\n\n- مورد اول\n- مورد دوم"}
             />
-            <p className="mt-1.5 text-[11px] text-ink-faint">
+            <p className="mt-1.5 text-xs text-ink-faint">
               پشتیبانی از عنوان‌ها (## و ###)، لیست‌ها، نقل‌قول (&gt;)، جدول، کد و لینک.
             </p>
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label htmlFor="post-category" className="mb-1.5 block text-[13px] font-medium text-ink-muted">
+              <label htmlFor="post-category" className="mb-1.5 block text-sm font-medium text-ink-muted">
                 دسته‌بندی
               </label>
               <select
@@ -275,7 +275,7 @@ export function BlogManager() {
               </select>
             </div>
             <div>
-              <label htmlFor="post-status" className="mb-1.5 block text-[13px] font-medium text-ink-muted">
+              <label htmlFor="post-status" className="mb-1.5 block text-sm font-medium text-ink-muted">
                 وضعیت
               </label>
               <select
@@ -333,10 +333,10 @@ export function BlogManager() {
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_0.9fr]">
-        <div className="glass overflow-hidden rounded-[24px]">
+        <div className="glass overflow-hidden rounded-[18px]">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-right text-[13px]">
-              <thead className="border-b border-line text-[11px] text-ink-faint">
+            <table className="w-full min-w-[560px] text-right text-sm">
+              <thead className="border-b border-line text-xs text-ink-faint">
                 <tr>
                   <th className="px-4 py-3 font-medium">عنوان</th>
                   <th className="px-4 py-3 font-medium">دسته‌بندی</th>
@@ -353,11 +353,11 @@ export function BlogManager() {
                       <p className="truncate font-medium text-ink" title={post.title}>
                         {post.title}
                       </p>
-                      <p className="ltr-isolate mt-0.5 truncate text-left font-mono text-[10.5px] text-ink-faint" dir="ltr">
+                      <p className="ltr-isolate mt-0.5 truncate text-left font-mono text-xs text-ink-faint" dir="ltr">
                         /blog/{post.slug}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-ink-muted">{post.category?.name ?? "—"}</td>
+                    <td className="px-4 py-3 text-ink-muted">{post.category?.name ?? "ثبت نشده"}</td>
                     <td className="px-4 py-3">
                       <StatusPill tone={post.status === "published" ? "mint" : "amber"}>
                         {post.status === "published" ? "منتشرشده" : "پیش‌نویس"}
@@ -371,7 +371,7 @@ export function BlogManager() {
                           href={`/blog/${post.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+                          className="grid size-11 cursor-pointer place-items-center rounded-[18px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink sm:size-8"
                           aria-label={`مشاهده ${post.title}`}
                           title="مشاهده"
                         >
@@ -380,7 +380,7 @@ export function BlogManager() {
                         <button
                           type="button"
                           onClick={() => openEdit(post)}
-                          className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+                          className="grid size-11 cursor-pointer place-items-center rounded-[18px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink sm:size-8"
                           aria-label={`ویرایش ${post.title}`}
                           title="ویرایش"
                         >
@@ -390,7 +390,7 @@ export function BlogManager() {
                           type="button"
                           onClick={() => deletePost(post)}
                           disabled={busy === post.id}
-                          className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors hover:bg-rose/10 hover:text-rose disabled:opacity-50"
+                          className="grid size-11 cursor-pointer place-items-center rounded-[18px] text-ink-muted transition-colors hover:bg-rose/10 hover:text-rose disabled:opacity-50 sm:size-8"
                           aria-label={`حذف ${post.title}`}
                           title="حذف"
                         >
@@ -404,13 +404,13 @@ export function BlogManager() {
             </table>
           </div>
           {!loading && posts.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[13px] text-ink-muted">هنوز مقاله‌ای ثبت نشده است.</p>
+            <p className="px-4 py-8 text-center text-sm text-ink-muted">هنوز مقاله‌ای ثبت نشده است.</p>
           ) : null}
-          {loading ? <p className="px-4 py-8 text-center text-[13px] text-ink-muted">در حال بارگذاری…</p> : null}
+          {loading ? <p className="px-4 py-8 text-center text-sm text-ink-muted">در حال بارگذاری…</p> : null}
         </div>
 
-        <div className="glass rounded-[24px] p-5 sm:p-6">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <div className="glass rounded-[18px] p-5 sm:p-6">
+          <h3 className="flex items-center gap-2 text-base font-bold text-ink">
             <FolderPlus className="size-4 text-ice" aria-hidden />
             دسته‌بندی‌ها
           </h3>
@@ -418,24 +418,24 @@ export function BlogManager() {
             {categories.map((category) => (
               <div
                 key={category.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-soft px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 border-b border-line py-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] text-ink">{category.name}</p>
-                  <p className="ltr-isolate text-left font-mono text-[10.5px] text-ink-faint" dir="ltr">
+                  <p className="truncate text-sm text-ink">{category.name}</p>
+                  <p className="ltr-isolate text-left font-mono text-xs text-ink-faint" dir="ltr">
                     {category.slug}
                   </p>
                 </div>
-                <span className="tabular shrink-0 rounded-full border border-line px-2 py-0.5 text-[10.5px] text-ink-muted">
+                <span className="tabular shrink-0 rounded-[18px] border border-line px-2 py-0.5 text-xs text-ink-muted">
                   {faDigits(category.post_count ?? 0)} مقاله
                 </span>
               </div>
             ))}
-            {categories.length === 0 ? <p className="text-[12px] text-ink-muted">دسته‌بندی‌ای ثبت نشده است.</p> : null}
+            {categories.length === 0 ? <p className="text-[13px] text-ink-muted">دسته‌بندی‌ای ثبت نشده است.</p> : null}
           </div>
 
           <div className="mt-5 space-y-3 border-t border-line pt-5">
-            <p className="text-[12px] font-medium text-ink-muted">افزودن دسته‌بندی جدید</p>
+            <p className="text-[13px] font-medium text-ink-muted">افزودن دسته‌بندی جدید</p>
             <Input
               label="نام"
               name="cat-name"

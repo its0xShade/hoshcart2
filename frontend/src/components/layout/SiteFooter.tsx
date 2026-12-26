@@ -1,81 +1,106 @@
 import Link from "next/link";
-import { ShieldCheck, Zap, Headset } from "lucide-react";
+import { Send, ShieldCheck, Sparkles, Zap } from "lucide-react";
 
 import { Logo } from "@/components/ui/Logo";
 
+const shopLinks = [
+  { href: "/products", label: "همه محصولات" },
+  { href: "/deals", label: "پیشنهادهای ویژه" },
+  { href: "/compare", label: "مقایسه اکانت‌ها" },
+  { href: "/teams", label: "خرید سازمانی" },
+];
+
+const guideLinks = [
+  { href: "/prompts", label: "پرامپت‌های آماده فارسی" },
+  { href: "/guides", label: "راهنمای خرید و OTP" },
+  { href: "/blog", label: "وبلاگ" },
+  { href: "/faq", label: "سوالات متداول" },
+  { href: "/status", label: "وضعیت سرویس‌ها" },
+];
+
+const trustLinks = [
+  { href: "/about", label: "درباره ما" },
+  { href: "/contact", label: "تماس با ما" },
+  { href: "/warranty", label: "شرایط گارانتی" },
+  { href: "/terms", label: "قوانین استفاده" },
+  { href: "/privacy", label: "حریم خصوصی" },
+];
+
 export function SiteFooter() {
   return (
-    <footer className="relative mt-24 border-t border-line">
-      <div className="mx-auto max-w-6xl px-5 py-14">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
-          <div className="space-y-4">
+    <footer className="relative mt-24 border-t border-[var(--separator)] pb-28 lg:pb-0">
+      <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8">
+        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          <div>
             <Logo />
-            <p className="max-w-sm text-sm leading-7 text-ink-muted">
-              هوش کارت، فروشگاه تمام‌خودکار اکانت‌های هوش مصنوعی؛ تحویل آنی، دریافت کد ورود بدون انتظار و پشتیبانی
-              ۲۴ ساعته.
+            <p className="mt-4 max-w-md text-[15px] leading-8 text-ink-muted">
+              هوش کارت فروشگاه اکانت‌های هوش مصنوعی است: تحویل آنی پس از تأیید پرداخت، دریافت کد ورود از داشبورد و
+              گارانتی تعویض در طول اشتراک.
             </p>
-            <div className="flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-soft px-3 py-1.5 text-[11px] text-ink-muted">
-                <Zap className="size-3.5 text-ice" aria-hidden /> تحویل آنی
+            <div className="mt-5 flex flex-wrap gap-2">
+              <span className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-muted">
+                <Zap className="size-3.5 text-ice" aria-hidden />
+                تحویل آنی
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-soft px-3 py-1.5 text-[11px] text-ink-muted">
-                <ShieldCheck className="size-3.5 text-mint" aria-hidden /> گارانتی تعویض
+              <span className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-muted">
+                <ShieldCheck className="size-3.5 text-mint" aria-hidden />
+                گارانتی تعویض
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-soft px-3 py-1.5 text-[11px] text-ink-muted">
-                <Headset className="size-3.5 text-ice" aria-hidden /> پشتیبانی ۲۴/۷
+              <span className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-muted">
+                <Sparkles className="size-3.5 text-ice" aria-hidden />
+                پشتیبانی ۲۴ ساعته
               </span>
             </div>
           </div>
 
           <div>
-            <h3 className="mb-4 text-[13px] font-semibold text-ink">دسترسی سریع</h3>
-            <ul className="space-y-3 text-sm text-ink-muted">
-              <li>
-                <Link href="/products" className="cursor-pointer transition-colors hover:text-ink">
-                  محصولات
-                </Link>
-              </li>
-              <li>
-                <Link href="/compare" className="cursor-pointer transition-colors hover:text-ink">
-                  مقایسه اکانت‌ها
-                </Link>
-              </li>
-              <li>
-                <Link href="/blog" className="cursor-pointer transition-colors hover:text-ink">
-                  وبلاگ هوش کارت
-                </Link>
-              </li>
-              <li>
-                <Link href="/dashboard" className="cursor-pointer transition-colors hover:text-ink">
-                  داشبورد مشتری
-                </Link>
-              </li>
-              <li>
-                <Link href="/dashboard/support" className="cursor-pointer transition-colors hover:text-ink">
-                  پشتیبانی هوشمند
-                </Link>
-              </li>
-              <li>
-                <Link href="/#faq" className="cursor-pointer transition-colors hover:text-ink">
-                  سوالات پرتکرار
-                </Link>
-              </li>
+            <h3 className="text-sm font-bold text-ink">فروشگاه</h3>
+            <ul className="mt-3 space-y-0.5 text-[15px] text-ink-muted">
+              {shopLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="inline-flex min-h-10 items-center transition-colors hover:text-ink">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div>
-            <h3 className="mb-4 text-[13px] font-semibold text-ink">اعتماد شما</h3>
-            <ul className="space-y-3 text-sm leading-6 text-ink-muted">
-              <li>پرداخت امن ریالی و کریپتو</li>
-              <li>رمزنگاری AES-256-GCM اطلاعات اکانت‌ها</li>
-              <li>گارانتی تعویض در طول دوره اشتراک</li>
+            <h3 className="text-sm font-bold text-ink">راهنما و آموزش</h3>
+            <ul className="mt-3 space-y-0.5 text-[15px] text-ink-muted">
+              {guideLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="inline-flex min-h-10 items-center transition-colors hover:text-ink">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-bold text-ink">اعتماد و قوانین</h3>
+            <ul className="mt-3 space-y-0.5 text-[15px] text-ink-muted">
+              {trustLinks.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="inline-flex min-h-10 items-center transition-colors hover:text-ink">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-line pt-6 text-xs text-ink-faint sm:flex-row">
-          <p>© {new Intl.DateTimeFormat("fa-IR", { year: "numeric" }).format(new Date())} هوش کارت — تمامی حقوق محفوظ است.</p>
-          <p className="ltr-isolate">HooshCard · Automated AI Account Marketplace</p>
+        <div className="mt-12 flex flex-col gap-3 border-t border-[var(--separator)] pt-6 text-[13px] text-ink-faint sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Intl.DateTimeFormat("fa-IR", { year: "numeric" }).format(new Date())} هوش کارت. همه حقوق محفوظ است.
+          </p>
+          <p className="inline-flex items-center gap-2">
+            <Send className="size-3.5" aria-hidden />
+            ساخته‌شده برای دسترسی آسان به هوش مصنوعی
+          </p>
         </div>
       </div>
     </footer>

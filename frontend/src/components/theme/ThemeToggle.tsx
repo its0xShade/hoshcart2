@@ -18,11 +18,11 @@ function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 
-export function ThemeToggle({ className = "" }: { className?: string }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+export function ThemeToggle({ className = "", large = false }: { className?: string; large?: boolean }) {
+  const [theme, setTheme] = useState<Theme>("system");
 
   useEffect(() => {
-    const stored = (localStorage.getItem(STORAGE_KEY) as Theme | null) ?? "dark";
+    const stored = (localStorage.getItem(STORAGE_KEY) as Theme | null) ?? "system";
     setTheme(stored);
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
@@ -46,7 +46,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     <div
       role="group"
       aria-label="انتخاب تم"
-      className={`inline-flex items-center gap-0.5 rounded-full border border-line bg-surface-soft p-0.5 ${className}`}
+      className={`glass inline-flex items-center gap-0.5 rounded-full p-1 ${className}`}
     >
       {options.map((option) => {
         const active = theme === option.id;
@@ -58,11 +58,15 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
             aria-label={option.label}
             aria-pressed={active}
             title={option.label}
-            className={`grid size-8 cursor-pointer place-items-center rounded-full transition-all duration-200 ${
-              active ? "bg-ice/15 text-ice shadow-[inset_0_1px_0_var(--glass-highlight)]" : "text-ink-faint hover:text-ink"
+            className={`grid cursor-pointer place-items-center rounded-full transition-all duration-200 ${
+              large ? "size-11" : "size-9"
+            } ${
+              active
+                ? "bg-[var(--card-bg)] text-ink shadow-[0_2px_8px_rgba(0,0,0,0.12)]"
+                : "text-ink-faint hover:text-ink"
             }`}
           >
-            <option.icon className="size-3.5" aria-hidden />
+            <option.icon className="size-4" aria-hidden />
           </button>
         );
       })}

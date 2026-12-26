@@ -45,11 +45,17 @@ export class ApiError extends Error {
   }
 }
 
-export async function serverFetch<T>(path: string, opts?: { token?: string | null }): Promise<T | null> {
+export async function serverFetch<T>(
+  path: string,
+  opts?: { token?: string | null; revalidate?: number | false },
+): Promise<T | null> {
   try {
+    const isAuth = Boolean(opts?.token);
+    const useRevalidate = !isAuth && typeof opts?.revalidate === "number";
     const res = await fetch(`${API_INTERNAL}/api${path}`, {
       headers: opts?.token ? { Authorization: `Bearer ${opts.token}` } : {},
-      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+      ...(useRevalidate ? { next: { revalidate: opts!.revalidate } } : { cache: "no-store" as const }),
     });
     if (!res.ok) return null;
     return (await res.json()) as T;

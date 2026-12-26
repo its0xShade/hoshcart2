@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, CreditCard, ShieldCheck, Wallet, Zap } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, CreditCard, ShieldCheck, Wallet, Zap } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -18,15 +18,49 @@ const methods: { id: Method; title: string; subtitle: string; icon: typeof Credi
   { id: "wallet", title: "کیف پول هوش کارت", subtitle: "پرداخت آنی از موجودی", icon: Wallet },
 ];
 
-export function PlanPicker({ plans, user, slug, rate = null }: { plans: Plan[]; user: User | null; slug: string; rate?: Rate | null }) {
+const STORAGE_PREFIX = "hoosh-plan-";
+
+function discountOf(plan: Plan) {
+  if (!plan.compare_at_price_irr || plan.compare_at_price_irr <= plan.price_irr) return 0;
+  return Math.round((1 - plan.price_irr / plan.compare_at_price_irr) * 100);
+}
+
+export function PlanPicker({
+  plans,
+  user,
+  slug,
+  rate = null,
+}: {
+  plans: Plan[];
+  user: User | null;
+  slug: string;
+  rate?: Rate | null;
+}) {
   const router = useRouter();
   const { toast } = useToast();
-  const available = plans.filter((p) => p.is_active);
-  const [planId, setPlanId] = useState<string>(available[0]?.id ?? "");
+  const available = useMemo(() => plans.filter((p) => p.is_active), [plans]);
+  const defaultPlan = useMemo(() => available.find((p) => p.stock > 0) ?? available[0], [available]);
+  const [planId, setPlanId] = useState<string>(defaultPlan?.id ?? "");
   const [method, setMethod] = useState<Method>("rial");
   const [loading, setLoading] = useState(false);
+  const planRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const methodRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const selected = available.find((p) => p.id === planId) ?? available[0];
+  useEffect(() => {
+    if (available.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("plan");
+    let stored: string | null = null;
+    try {
+      stored = sessionStorage.getItem(STORAGE_PREFIX + slug);
+    } catch {
+      /* storage may be unavailable */
+    }
+    const candidate = [fromUrl, stored].find((id) => id && available.some((p) => p.id === id && p.stock > 0));
+    if (candidate) setPlanId(candidate);
+  }, [available, slug]);
+
+  const selected = available.find((p) => p.id === planId) ?? defaultPlan;
   const bestValueId = useMemo(() => {
     if (available.length < 2) return null;
     return [...available].sort((a, b) => a.price_irr / a.duration_days - b.price_irr / b.duration_days)[0]?.id ?? null;
@@ -34,10 +68,60 @@ export function PlanPicker({ plans, user, slug, rate = null }: { plans: Plan[]; 
 
   const walletOk = user ? user.wallet_balance >= (selected?.price_irr ?? 0) : false;
 
+  useEffect(() => {
+    if (method === "wallet" && !walletOk) setMethod("rial");
+  }, [method, walletOk]);
+
+  function choosePlan(id: string) {
+    setPlanId(id);
+    try {
+      sessionStorage.setItem(STORAGE_PREFIX + slug, id);
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  function onPlanKeyDown(event: React.KeyboardEvent, index: number) {
+    if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const forward = event.key === "ArrowDown" || event.key === "ArrowLeft";
+    let next = index;
+    for (let i = 0; i < available.length; i += 1) {
+      next = (next + (forward ? 1 : -1) + available.length) % available.length;
+      if (available[next].stock > 0) break;
+    }
+    const target = available[next];
+    if (target && target.stock > 0) {
+      choosePlan(target.id);
+      planRefs.current[target.id]?.focus();
+    }
+  }
+
+  function onMethodKeyDown(event: React.KeyboardEvent, index: number) {
+    if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const forward = event.key === "ArrowDown" || event.key === "ArrowLeft";
+    let next = index;
+    for (let i = 0; i < methods.length; i += 1) {
+      next = (next + (forward ? 1 : -1) + methods.length) % methods.length;
+      if (!(methods[next].id === "wallet" && !walletOk)) break;
+    }
+    const target = methods[next];
+    if (target && !(target.id === "wallet" && !walletOk)) {
+      setMethod(target.id);
+      methodRefs.current[target.id]?.focus();
+    }
+  }
+
   async function buy() {
     if (!selected) return;
     if (!user) {
-      router.push(`/login?next=/products/${slug}`);
+      try {
+        sessionStorage.setItem(STORAGE_PREFIX + slug, selected.id);
+      } catch {
+        /* storage may be unavailable */
+      }
+      router.push(`/login?next=${encodeURIComponent(`/products/${slug}?plan=${selected.id}`)}`);
       return;
     }
     if (selected.stock <= 0) {
@@ -65,80 +149,130 @@ export function PlanPicker({ plans, user, slug, rate = null }: { plans: Plan[]; 
   }
 
   if (!selected) {
-    return <div className="glass rounded-[24px] p-6 text-sm text-ink-muted">پلن فعالی برای این محصول وجود ندارد.</div>;
+    return (
+      <div className="surface rounded-[28px] p-6 text-[15px] text-ink-muted">پلن فعالی برای این محصول وجود ندارد.</div>
+    );
   }
 
+  const selectedDiscount = discountOf(selected);
+  const outOfStock = selected.stock <= 0;
+
   return (
-    <div className="glass-strong rounded-[26px] p-5 sm:p-6">
-      <h2 className="text-sm font-semibold text-ink">انتخاب پلن</h2>
-      <div className="mt-4 space-y-2.5" role="radiogroup" aria-label="انتخاب پلن">
-        {available.map((plan) => {
+    <div id="buy-box" className="glass-strong rim scroll-mt-28 rounded-[28px] p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-ink">انتخاب پلن</h2>
+        <span className="text-xs text-ink-faint">{faDigits(available.length)} پلن فعال</span>
+      </div>
+
+      <div className="mt-4 space-y-2" role="radiogroup" aria-label="انتخاب پلن">
+        {available.map((plan, index) => {
           const active = plan.id === selected.id;
           const disabled = plan.stock <= 0;
+          const discount = discountOf(plan);
           return (
             <button
               key={plan.id}
+              ref={(el) => {
+                planRefs.current[plan.id] = el;
+              }}
               type="button"
               role="radio"
               aria-checked={active}
               disabled={disabled}
-              onClick={() => setPlanId(plan.id)}
-              className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-right transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45 ${
-                active ? "border-ice/50 bg-ice/[0.08] shadow-[0_0_0_1px_rgba(125,211,252,0.15)]" : "border-line bg-surface-soft hover:border-line-strong"
+              tabIndex={active ? 0 : -1}
+              onClick={() => choosePlan(plan.id)}
+              onKeyDown={(e) => onPlanKeyDown(e, index)}
+              className={`press flex w-full items-center justify-between gap-3 rounded-[18px] border p-3.5 text-right transition-all duration-200 disabled:opacity-45 ${
+                active
+                  ? "border-[var(--accent)] bg-ice/[0.07] shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_12%,transparent)]"
+                  : "border-transparent bg-[var(--surface-2)] hover:bg-[var(--fill)]"
               }`}
             >
-              <div className="flex items-center gap-3">
+              <span className="flex items-center gap-3">
                 <span
-                  className={`grid size-5 place-items-center rounded-full border transition-colors ${active ? "border-ice bg-ice text-on-ice" : "border-line-strong"}`}
+                  className={`grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${
+                    active ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--separator-strong)]"
+                  }`}
                   aria-hidden
                 >
-                  {active ? <Check className="size-3" strokeWidth={3} /> : null}
+                  {active ? <Check className="size-3.5" strokeWidth={3} /> : null}
                 </span>
-                <div>
-                  <p className="text-sm font-medium text-ink">{plan.name}</p>
-                  <p className="mt-0.5 text-[11px] text-ink-faint">
-                    {faDigits(plan.duration_days)} روز · {plan.stock > 0 ? `${faDigits(plan.stock)} موجود` : "ناموجود"}
-                    {plan.id === bestValueId ? <span className="ms-2 text-ice">بهترین ارزش</span> : null}
-                  </p>
-                </div>
-              </div>
-              <div className="text-left">
-                <p className="tabular text-sm font-semibold text-ink">{formatToman(plan.price_irr)} تومان</p>
-                {plan.compare_at_price_irr ? (
-                  <p className="tabular text-[11px] text-ink-faint line-through">{formatToman(plan.compare_at_price_irr)}</p>
+                <span>
+                  <span className="block text-[15px] font-bold text-ink">{plan.name}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint">
+                    <span>{faDigits(plan.duration_days)} روز</span>
+                    <span aria-hidden>·</span>
+                    <span>{plan.stock > 0 ? `${faDigits(plan.stock)} موجود` : "ناموجود"}</span>
+                    {plan.id === bestValueId ? (
+                      <span className="rounded-full bg-ice/12 px-2 py-0.5 font-bold text-ice">بهترین ارزش</span>
+                    ) : null}
+                  </span>
+                </span>
+              </span>
+              <span className="shrink-0 text-left">
+                <span className="tabular block text-[15px] font-bold text-ink">
+                  {formatToman(plan.price_irr)} <span className="text-xs font-medium text-ink-muted">تومان</span>
+                </span>
+                {discount > 0 || plan.compare_at_price_irr ? (
+                  <span className="mt-0.5 flex items-center justify-end gap-1.5">
+                    {discount > 0 ? (
+                      <span className="rounded-full bg-mint/12 px-1.5 py-0.5 text-[11px] font-bold text-mint">
+                        {faDigits(discount)}٪
+                      </span>
+                    ) : null}
+                    {plan.compare_at_price_irr ? (
+                      <span className="tabular text-xs text-ink-faint line-through">
+                        {formatToman(plan.compare_at_price_irr)}
+                      </span>
+                    ) : null}
+                  </span>
                 ) : null}
                 {rate ? (
-                  <p className="tabular mt-0.5 text-[10.5px] text-ink-faint">
+                  <span className="tabular mt-0.5 block text-[11px] text-ink-faint">
                     ≈ {formatUsd(usdFromIrr(plan.price_irr, rate.usd_toman))} دلار
-                  </p>
+                  </span>
                 ) : null}
-              </div>
+              </span>
             </button>
           );
         })}
       </div>
 
-      <h2 className="mt-6 text-sm font-semibold text-ink">روش پرداخت</h2>
-      <div className="mt-3 grid gap-2.5" role="radiogroup" aria-label="روش پرداخت">
-        {methods.map((item) => {
+      <h2 className="mt-7 text-lg font-bold text-ink">روش پرداخت</h2>
+      <div className="mt-3 space-y-2" role="radiogroup" aria-label="روش پرداخت">
+        {methods.map((item, index) => {
           const active = method === item.id;
           const disabled = item.id === "wallet" && !walletOk;
           return (
             <button
               key={item.id}
+              ref={(el) => {
+                methodRefs.current[item.id] = el;
+              }}
               type="button"
               role="radio"
               aria-checked={active}
+              disabled={disabled}
+              tabIndex={active ? 0 : -1}
               onClick={() => setMethod(item.id)}
-              className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-right transition-all duration-200 ${
-                active ? "border-ice/50 bg-ice/[0.08]" : "border-line bg-surface-soft hover:border-line-strong"
+              onKeyDown={(e) => onMethodKeyDown(e, index)}
+              className={`press flex w-full items-center justify-between gap-3 rounded-[18px] border p-3.5 text-right transition-all duration-200 disabled:opacity-55 ${
+                active
+                  ? "border-[var(--accent)] bg-ice/[0.07]"
+                  : "border-transparent bg-[var(--surface-2)] hover:bg-[var(--fill)]"
               }`}
             >
               <span className="flex items-center gap-3">
-                <item.icon className={`size-4 ${active ? "text-ice" : "text-ink-muted"}`} aria-hidden />
+                <span
+                  className={`grid size-10 shrink-0 place-items-center rounded-[13px] ${
+                    active ? "bg-ice/12 text-ice" : "bg-[var(--surface-2)] text-ink-muted"
+                  }`}
+                >
+                  <item.icon className="size-[18px]" aria-hidden />
+                </span>
                 <span>
-                  <span className="block text-[13px] font-medium text-ink">{item.title}</span>
-                  <span className="mt-0.5 block text-[11px] text-ink-faint">
+                  <span className="block text-[15px] font-semibold text-ink">{item.title}</span>
+                  <span className="mt-0.5 block text-xs text-ink-faint">
                     {item.id === "wallet" && user
                       ? `موجودی: ${formatToman(user.wallet_balance)} تومان`
                       : item.subtitle}
@@ -146,38 +280,46 @@ export function PlanPicker({ plans, user, slug, rate = null }: { plans: Plan[]; 
                 </span>
               </span>
               {item.id === "wallet" && !walletOk ? (
-                <span className="text-[10px] text-amber">موجودی ناکافی</span>
+                <span className="shrink-0 text-xs font-medium text-amber">موجودی ناکافی</span>
+              ) : active ? (
+                <Check className="size-4 shrink-0 text-ice" aria-hidden />
               ) : null}
             </button>
           );
         })}
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-t border-line pt-5">
-        <span className="text-[13px] text-ink-muted">مبلغ قابل پرداخت</span>
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--separator)] pt-5">
+        <span className="text-sm text-ink-muted">مبلغ قابل پرداخت</span>
         <span className="text-left">
-          <span className="tabular block text-xl font-bold text-ink">
-            {formatToman(selected.price_irr)} <span className="text-xs font-normal text-ink-muted">تومان</span>
+          <span className="tabular block text-2xl font-extrabold text-ink">
+            {formatToman(selected.price_irr)} <span className="text-sm font-medium text-ink-muted">تومان</span>
           </span>
+          {selectedDiscount > 0 ? (
+            <span className="mt-0.5 block text-xs font-semibold text-mint">
+              {faDigits(selectedDiscount)}٪ تخفیف نسبت به قیمت قبل
+            </span>
+          ) : null}
           {rate ? (
-            <span className="tabular mt-0.5 block text-[11px] text-ink-faint">
-              معادل {formatUsd(usdFromIrr(selected.price_irr, rate.usd_toman))} دلار / USDT
+            <span className="tabular mt-0.5 block text-xs text-ink-faint">
+              معادل {formatUsd(usdFromIrr(selected.price_irr, rate.usd_toman))} دلار یا USDT
             </span>
           ) : null}
         </span>
       </div>
 
-      <Button onClick={buy} loading={loading} size="lg" className="mt-4 w-full">
-        {user ? "پرداخت و تحویل آنی" : "ورود و خرید"}
-        <ArrowLeft className="size-4" aria-hidden />
+      <Button onClick={buy} loading={loading} size="lg" className="mt-5 w-full" disabled={outOfStock}>
+        {outOfStock ? "این پلن ناموجود است" : user ? "پرداخت و تحویل آنی" : "ورود و خرید"}
       </Button>
 
-      <ul className="mt-4 space-y-2 text-[11px] text-ink-faint">
+      <ul className="mt-5 space-y-2 text-[13px] text-ink-muted">
         <li className="flex items-center gap-2">
-          <ShieldCheck className="size-3.5 text-mint" aria-hidden /> گارانتی تعویض در طول دوره اشتراک
+          <ShieldCheck className="size-4 shrink-0 text-mint" aria-hidden />
+          گارانتی تعویض در طول دوره اشتراک
         </li>
         <li className="flex items-center gap-2">
-          <Zap className="size-3.5 text-ice" aria-hidden /> تحویل آنی بلافاصله پس از تأیید پرداخت
+          <Zap className="size-4 shrink-0 text-ice" aria-hidden />
+          تحویل آنی بلافاصله پس از تأیید پرداخت
         </li>
       </ul>
     </div>

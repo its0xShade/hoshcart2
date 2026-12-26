@@ -10,6 +10,13 @@ import { faDigits, formatToman } from "@/lib/format";
 
 const presets = [100_000, 300_000, 500_000, 1_000_000];
 
+function toEnglishDigits(value: string) {
+  return value
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/[^\d]/g, "");
+}
+
 export function TopupForm() {
   const { toast } = useToast();
   const [amountToman, setAmountToman] = useState<number>(300_000);
@@ -17,7 +24,7 @@ export function TopupForm() {
   const [gateway, setGateway] = useState<"rial" | "crypto">("rial");
   const [loading, setLoading] = useState(false);
 
-  const amount = custom ? Number(custom.replace(/[^\d]/g, "")) || 0 : amountToman;
+  const amount = custom ? Number(toEnglishDigits(custom)) || 0 : amountToman;
 
   async function submit() {
     if (amount < 10_000) {
@@ -40,9 +47,9 @@ export function TopupForm() {
   }
 
   return (
-    <div className="glass-strong rounded-[24px] p-5 sm:p-6">
-      <h2 className="text-sm font-semibold text-ink">شارژ کیف پول</h2>
-      <p className="mt-1.5 text-[12px] text-ink-muted">موجودی کیف پول برای خرید و تمدید آنی استفاده می‌شود.</p>
+    <div className="surface rounded-[28px] p-5 sm:p-6">
+      <h2 className="text-base font-bold text-ink">شارژ کیف پول</h2>
+      <p className="mt-1.5 text-[13px] text-ink-muted">موجودی کیف پول برای خرید و تمدید آنی استفاده می‌شود.</p>
 
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {presets.map((preset) => {
@@ -51,60 +58,83 @@ export function TopupForm() {
             <button
               key={preset}
               type="button"
+              aria-pressed={active}
               onClick={() => {
                 setAmountToman(preset);
                 setCustom("");
               }}
-              className={`cursor-pointer rounded-xl border px-3 py-2.5 text-[13px] transition-all ${
-                active ? "border-ice/50 bg-ice/10 text-ice" : "border-line bg-surface-soft text-ink-muted hover:border-line-strong hover:text-ink"
+              className={`press h-11 rounded-full px-3 text-sm transition-all duration-200 ${
+                active
+                  ? "bg-[var(--accent)] font-bold text-white shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--accent)_70%,transparent)]"
+                  : "bg-[var(--surface-2)] font-medium text-ink-muted hover:text-ink"
               }`}
             >
               <span className="tabular">{formatToman(preset * 10)}</span>
-              <span className="ms-1 text-[10px] opacity-70">تومان</span>
+              <span className="ms-1 text-xs opacity-75">تومان</span>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-3">
-        <label htmlFor="custom-amount" className="mb-1.5 block text-[12px] text-ink-muted">
+      <div className="mt-4">
+        <label htmlFor="custom-amount" className="mb-1.5 block text-sm font-medium text-ink-muted">
           مبلغ دلخواه (تومان)
         </label>
         <input
           id="custom-amount"
           inputMode="numeric"
           value={custom}
-          onChange={(e) => setCustom(e.target.value.replace(/[^\d]/g, ""))}
+          onChange={(e) => setCustom(e.target.value.replace(/[^\d۰-۹٠-٩]/g, ""))}
           placeholder="مثلاً ۲۵۰۰۰۰"
-          className="h-12 w-full rounded-[14px] border border-line bg-surface-soft px-4 text-sm text-ink placeholder:text-ink-faint focus:border-ice/50 focus:outline-none"
+          className="field tabular"
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
+      <div className="mt-4 grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="درگاه پرداخت">
         <button
           type="button"
+          role="radio"
+          aria-checked={gateway === "rial"}
           onClick={() => setGateway("rial")}
-          className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-4 py-3 text-right transition-all ${
-            gateway === "rial" ? "border-ice/50 bg-ice/[0.08]" : "border-line bg-surface-soft hover:border-line-strong"
+          className={`press flex items-center gap-2.5 rounded-[18px] border p-3.5 text-right transition-all duration-200 ${
+            gateway === "rial"
+              ? "border-[var(--accent)] bg-ice/[0.07]"
+              : "border-transparent bg-[var(--surface-2)] hover:bg-[var(--fill)]"
           }`}
         >
-          <CreditCard className={`size-4 ${gateway === "rial" ? "text-ice" : "text-ink-muted"}`} aria-hidden />
+          <span
+            className={`grid size-10 shrink-0 place-items-center rounded-[13px] ${
+              gateway === "rial" ? "bg-ice/12 text-ice" : "bg-[var(--surface-2)] text-ink-muted"
+            }`}
+          >
+            <CreditCard className="size-[18px]" aria-hidden />
+          </span>
           <span>
-            <span className="block text-[13px] font-medium text-ink">درگاه ریالی</span>
-            <span className="block text-[11px] text-ink-faint">زرین‌پال</span>
+            <span className="block text-sm font-bold text-ink">درگاه ریالی</span>
+            <span className="block text-xs text-ink-faint">زرین‌پال</span>
           </span>
         </button>
         <button
           type="button"
+          role="radio"
+          aria-checked={gateway === "crypto"}
           onClick={() => setGateway("crypto")}
-          className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border px-4 py-3 text-right transition-all ${
-            gateway === "crypto" ? "border-ice/50 bg-ice/[0.08]" : "border-line bg-surface-soft hover:border-line-strong"
+          className={`press flex items-center gap-2.5 rounded-[18px] border p-3.5 text-right transition-all duration-200 ${
+            gateway === "crypto"
+              ? "border-[var(--accent)] bg-ice/[0.07]"
+              : "border-transparent bg-[var(--surface-2)] hover:bg-[var(--fill)]"
           }`}
         >
-          <Zap className={`size-4 ${gateway === "crypto" ? "text-ice" : "text-ink-muted"}`} aria-hidden />
+          <span
+            className={`grid size-10 shrink-0 place-items-center rounded-[13px] ${
+              gateway === "crypto" ? "bg-ice/12 text-ice" : "bg-[var(--surface-2)] text-ink-muted"
+            }`}
+          >
+            <Zap className="size-[18px]" aria-hidden />
+          </span>
           <span>
-            <span className="block text-[13px] font-medium text-ink">کریپتو</span>
-            <span className="block text-[11px] text-ink-faint">USDT / TON</span>
+            <span className="block text-sm font-bold text-ink">کریپتو</span>
+            <span className="block text-xs text-ink-faint">USDT / TON</span>
           </span>
         </button>
       </div>

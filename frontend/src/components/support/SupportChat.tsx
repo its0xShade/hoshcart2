@@ -1,9 +1,11 @@
 "use client";
 
-import { Bot, Send, Sparkles, User as UserIcon } from "lucide-react";
+import { Bot, History, Send, User as UserIcon, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { api, ApiError } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
+import type { SupportTicket } from "@/lib/types";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -25,11 +27,53 @@ export function SupportChat() {
   const [input, setInput] = useState("");
   const [ticketId, setTicketId] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, sending]);
+
+  useEffect(() => {
+    api
+      .tickets()
+      .then((data) => setTickets(data))
+      .catch(() => {
+        /* history is optional */
+      });
+  }, []);
+
+  async function openTicket(id: string) {
+    setLoadingHistory(true);
+    try {
+      const history = await api.ticketMessages(id);
+      const mapped: Message[] = history.map((item) => ({
+        role: item.role === "user" ? "user" : "assistant",
+        content: item.content,
+      }));
+      setMessages(mapped.length > 0 ? mapped : [greeting]);
+      setTicketId(id);
+      setHistoryOpen(false);
+    } catch (error) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: error instanceof ApiError ? error.message : "بارگذاری گفتگو ناموفق بود.",
+        },
+      ]);
+    } finally {
+      setLoadingHistory(false);
+    }
+  }
+
+  function startNew() {
+    setMessages([greeting]);
+    setTicketId(undefined);
+    setHistoryOpen(false);
+  }
 
   async function send(text: string) {
     const content = text.trim();
@@ -44,7 +88,10 @@ export function SupportChat() {
     } catch (error) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: error instanceof ApiError ? error.message : "ارتباط با پشتیبانی برقرار نشد. دوباره تلاش کنید." },
+        {
+          role: "assistant",
+          content: error instanceof ApiError ? error.message : "ارتباط با پشتیبانی برقرار نشد. دوباره تلاش کنید.",
+        },
       ]);
     } finally {
       setSending(false);
@@ -52,50 +99,107 @@ export function SupportChat() {
   }
 
   return (
-    <div className="glass-strong flex h-[min(72vh,640px)] flex-col overflow-hidden rounded-[26px]">
-      <div className="flex items-center gap-3 border-b border-line px-5 py-4">
-        <span className="relative grid size-10 place-items-center rounded-2xl border border-ice/25 bg-ice/10 text-ice">
-          <Bot className="size-5" aria-hidden />
-          <span className="absolute -bottom-0.5 -left-0.5 size-3 rounded-full border-2 border-canvas bg-mint" aria-hidden />
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-ink">هوشیار — پشتیبانی هوشمند</p>
-          <p className="text-[11px] text-ink-faint">آنلاین · پاسخ فوری ۲۴ ساعته</p>
+    <div className="glass flex h-[min(72vh,660px)] flex-col overflow-hidden rounded-[28px]">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--separator)] px-4 py-3.5 sm:px-5">
+        <div className="flex items-center gap-3">
+          <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-[linear-gradient(145deg,#3aa0ff,#5856d6)] text-white">
+            <Bot className="size-5" aria-hidden />
+            <span className="absolute -bottom-0.5 -end-0.5 size-3 rounded-full border-2 border-[var(--card-bg)] bg-mint" aria-hidden />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-ink">هوشیار، پشتیبانی هوشمند</p>
+            <p className="mt-0.5 text-xs text-ink-faint">آنلاین، پاسخ فوری ۲۴ ساعته</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {tickets.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setHistoryOpen((v) => !v)}
+              aria-expanded={historyOpen}
+              className="press inline-flex h-11 items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-3.5 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+            >
+              {historyOpen ? <X className="size-4" aria-hidden /> : <History className="size-4" aria-hidden />}
+              گفتگوهای قبلی
+            </button>
+          ) : null}
         </div>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5">
-        {messages.map((message, index) => (
-          <div key={index} className={`flex items-end gap-2.5 ${message.role === "user" ? "flex-row-reverse" : ""}`}>
-            <span
-              className={`grid size-8 shrink-0 place-items-center rounded-xl border ${
-                message.role === "user" ? "border-line bg-surface-soft text-ink-muted" : "border-ice/25 bg-ice/10 text-ice"
-              }`}
-              aria-hidden
-            >
-              {message.role === "user" ? <UserIcon className="size-4" /> : <Bot className="size-4" />}
-            </span>
-            <div
-              className={`max-w-[82%] whitespace-pre-line rounded-2xl px-4 py-3 text-[13px] leading-7 ${
-                message.role === "user"
-                  ? "rounded-bl-md border border-ice/25 bg-ice/[0.12] text-ink"
-                  : "rounded-br-md border border-line bg-surface-soft text-ink"
-              }`}
-            >
-              {message.content}
-            </div>
+      {historyOpen ? (
+        <div className="fade-in max-h-56 overflow-y-auto border-b border-[var(--separator)] bg-[var(--surface-2)] p-3">
+          <div className="mb-2 flex items-center justify-between px-1">
+            <p className="text-xs font-semibold text-ink-muted">گفتگوهای قبلی شما</p>
+            <button type="button" onClick={startNew} className="text-xs font-semibold text-ice">
+              گفتگوی جدید
+            </button>
           </div>
-        ))}
+          <div className="space-y-1.5">
+            {tickets.map((ticket) => (
+              <button
+                key={ticket.id}
+                type="button"
+                onClick={() => openTicket(ticket.id)}
+                disabled={loadingHistory}
+                className="flex w-full items-center justify-between gap-3 rounded-[14px] bg-[var(--card-bg)] px-3.5 py-2.5 text-right text-sm transition-colors hover:bg-[var(--fill)] disabled:opacity-60"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-ink">{ticket.subject}</span>
+                  <span className="mt-0.5 block text-xs text-ink-faint">{formatDateTime(ticket.updated_at)}</span>
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    ticket.status === "open" ? "bg-mint/12 text-mint" : "bg-[var(--surface-2)] text-ink-muted"
+                  }`}
+                >
+                  {ticket.status === "open" ? "باز" : "بسته"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5">
+        {messages.map((message, index) => {
+          const isUser = message.role === "user";
+          return (
+            <div key={index} className={`flex items-end gap-2.5 ${isUser ? "flex-row-reverse" : ""}`}>
+              <span
+                className={`grid size-8 shrink-0 place-items-center rounded-full ${
+                  isUser
+                    ? "bg-[var(--surface-2)] text-ink-muted"
+                    : "bg-[linear-gradient(145deg,#3aa0ff,#5856d6)] text-white"
+                }`}
+                aria-hidden
+              >
+                {isUser ? <UserIcon className="size-4" /> : <Bot className="size-4" />}
+              </span>
+              <div
+                className={`max-w-[82%] whitespace-pre-line rounded-[20px] px-4 py-3 text-sm leading-7 ${
+                  isUser
+                    ? "rounded-br-[6px] bg-[var(--accent)] text-white shadow-[0_8px_20px_-10px_color-mix(in_srgb,var(--accent)_70%,transparent)]"
+                    : "surface rounded-bl-[6px] text-ink"
+                }`}
+              >
+                {message.content}
+              </div>
+            </div>
+          );
+        })}
 
         {sending ? (
           <div className="flex items-end gap-2.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-ice/25 bg-ice/10 text-ice" aria-hidden>
+            <span
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-[linear-gradient(145deg,#3aa0ff,#5856d6)] text-white"
+              aria-hidden
+            >
               <Bot className="size-4" />
             </span>
-            <div className="flex items-center gap-1.5 rounded-2xl rounded-br-md border border-line bg-surface-soft px-4 py-3.5" aria-label="در حال نوشتن">
-              <span className="size-1.5 animate-bounce rounded-full bg-ink-muted [animation-delay:-0.3s]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-ink-muted [animation-delay:-0.15s]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-ink-muted" />
+            <div className="surface flex items-center gap-1.5 rounded-[20px] rounded-bl-[6px] px-4 py-3.5" role="status" aria-label="در حال نوشتن">
+              <span className="size-1.5 animate-bounce rounded-full bg-ink-faint [animation-delay:-0.3s]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-ink-faint [animation-delay:-0.15s]" />
+              <span className="size-1.5 animate-bounce rounded-full bg-ink-faint" />
             </div>
           </div>
         ) : null}
@@ -103,15 +207,14 @@ export function SupportChat() {
       </div>
 
       {messages.length <= 1 ? (
-        <div className="flex flex-wrap gap-2 border-t border-line px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap gap-2 border-t border-[var(--separator)] px-4 py-3 sm:px-5">
           {suggestions.map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => send(item)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface-soft px-3 py-1.5 text-[12px] text-ink-muted transition-colors hover:border-ice/40 hover:text-ink"
+              className="press inline-flex h-10 items-center rounded-full bg-[var(--surface-2)] px-3.5 text-[13px] font-medium text-ink-muted transition-colors hover:bg-[var(--fill)] hover:text-ink"
             >
-              <Sparkles className="size-3 text-ice" aria-hidden />
               {item}
             </button>
           ))}
@@ -123,20 +226,20 @@ export function SupportChat() {
           e.preventDefault();
           void send(input);
         }}
-        className="flex items-center gap-2 border-t border-line p-3 sm:p-4"
+        className="flex items-center gap-2 border-t border-[var(--separator)] p-3 sm:p-4"
       >
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="پیام خود را بنویسید…"
           aria-label="پیام پشتیبانی"
-          className="h-12 flex-1 rounded-[14px] border border-line bg-surface-soft px-4 text-sm text-ink placeholder:text-ink-faint focus:border-ice/50 focus:outline-none"
+          className="field h-12 flex-1 rounded-full"
         />
         <button
           type="submit"
           disabled={sending || !input.trim()}
           aria-label="ارسال پیام"
-          className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-[14px] bg-gradient-to-b from-ice to-ice-strong text-on-ice transition-all hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          className="press grid size-12 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-white shadow-[0_10px_24px_-10px_color-mix(in_srgb,var(--accent)_75%,transparent)] disabled:opacity-40"
         >
           <Send className="size-4 -scale-x-100" aria-hidden />
         </button>

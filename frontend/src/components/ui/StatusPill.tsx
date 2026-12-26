@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
 const tones: Record<string, string> = {
-  mint: "bg-mint/10 text-mint border-mint/25",
-  amber: "bg-amber/10 text-amber border-amber/25",
-  rose: "bg-rose/10 text-rose border-rose/25",
-  ice: "bg-ice/10 text-ice border-ice/25",
-  muted: "bg-surface-soft text-ink-muted border-line",
+  mint: "bg-mint/12 text-mint",
+  amber: "bg-amber/12 text-amber",
+  rose: "bg-rose/12 text-rose",
+  ice: "bg-ice/12 text-ice",
+  muted: "bg-surface-2 text-ink-muted",
 };
 
 const dots: Record<string, string> = {
@@ -16,12 +16,28 @@ const dots: Record<string, string> = {
   muted: "bg-ink-faint",
 };
 
-export function StatusPill({ tone = "muted", children, pulse = false }: { tone?: string; children: ReactNode; pulse?: boolean }) {
+export function StatusPill({
+  tone = "muted",
+  children,
+  pulse = false,
+  dot = false,
+}: {
+  tone?: string;
+  children: ReactNode;
+  pulse?: boolean;
+  dot?: boolean;
+}) {
+  const key = tones[tone] ? tone : "muted";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none ${tones[tone] ?? tones.muted}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold leading-none ${tones[key]}`}
     >
-      <span className={`size-1.5 rounded-full ${dots[tone] ?? dots.muted} ${pulse ? "animate-pulse-soft" : ""}`} aria-hidden />
+      {dot || pulse ? (
+        <span
+          className={`size-1.5 shrink-0 rounded-full ${dots[key]} ${pulse ? "animate-pulse" : ""}`}
+          aria-hidden
+        />
+      ) : null}
       {children}
     </span>
   );

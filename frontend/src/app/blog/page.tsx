@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, Newspaper, Rss } from "lucide-react";
+import { ChevronLeft, Rss } from "lucide-react";
 
 import { BlogListing } from "@/components/blog/BlogListing";
 import { serverFetch } from "@/lib/api";
@@ -9,7 +9,9 @@ import type { PostCategory, PostList } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ category?: string; q?: string }> };
+type Props = { searchParams: Promise<{ category?: string; q?: string; page?: string }> };
+
+const PAGE_SIZE = 12;
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { category, q } = await searchParams;
@@ -17,7 +19,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const active = categories.find((item) => item.slug === category);
   const title = active ? `مقالات ${active.name}` : "وبلاگ";
   const description =
-    active?.description || "راهنماها، مقایسه‌ها و تازه‌های دنیای هوش مصنوعی؛ هر چیزی که برای انتخاب و استفاده بهتر از اکانت‌های هوش مصنوعی لازم دارید.";
+    active?.description ||
+    "راهنماها، مقایسه‌ها و تازه‌های دنیای هوش مصنوعی؛ هر چیزی که برای انتخاب و استفاده بهتر از اکانت‌های هوش مصنوعی لازم دارید.";
   return {
     title,
     description,
@@ -28,9 +31,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function BlogPage({ searchParams }: Props) {
-  const { category, q } = await searchParams;
+  const { category, q, page: pageRaw } = await searchParams;
+  const page = Math.max(1, Number.parseInt(pageRaw ?? "1", 10) || 1);
+  const offset = (page - 1) * PAGE_SIZE;
   const search = new URLSearchParams();
-  search.set("limit", "12");
+  search.set("limit", String(PAGE_SIZE));
+  if (offset > 0) search.set("offset", String(offset));
   if (category) search.set("category", category);
   if (q) search.set("q", q);
 
@@ -59,11 +65,11 @@ export default async function BlogPage({ searchParams }: Props) {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-28 pb-10 sm:pt-36">
+    <div className="mx-auto max-w-[1240px] px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
 
-      <nav className="flex items-center gap-1.5 text-[12px] text-ink-faint" aria-label="مسیر صفحه">
-        <Link href="/" className="cursor-pointer transition-colors hover:text-ink">
+      <nav className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-faint" aria-label="مسیر صفحه">
+        <Link href="/" className="inline-flex h-9 items-center transition-colors hover:text-ink">
           خانه
         </Link>
         <ChevronLeft className="size-3.5" aria-hidden />
@@ -76,30 +82,38 @@ export default async function BlogPage({ searchParams }: Props) {
         ) : null}
       </nav>
 
-      <header className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-ice/25 bg-ice/10 px-3 py-1.5 text-[11.5px] font-medium text-ice">
-            <Newspaper className="size-3.5" aria-hidden />
+          <p className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink-muted">
             وبلاگ هوش کارت
-          </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+          </p>
+          <h1 className="mt-5 text-[length:var(--text-display-s)] font-extrabold leading-[1.3] text-ink">
             {active ? `مقالات ${active.name}` : "راهنماها و تازه‌های هوش مصنوعی"}
           </h1>
-          <p className="mt-3 text-sm leading-8 text-ink-muted">
-            {active?.description || "راهنمای خرید، مقایسه مدل‌ها، رفع خطا و اخبار ابزارهای هوش مصنوعی — به زبان ساده و کاربردی."}
+          <p className="mt-4 text-[length:var(--text-lead)] leading-[1.9] text-ink-muted">
+            {active?.description ||
+              "راهنمای خرید، مقایسه مدل‌ها، رفع خطا و اخبار ابزارهای هوش مصنوعی، به زبان ساده و کاربردی."}
           </p>
         </div>
         <a
           href="/blog/rss.xml"
-          className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-[14px] border border-line bg-surface-soft px-4 py-2.5 text-[12.5px] text-ink-muted transition-colors hover:border-ice/30 hover:text-ink"
+          className="glass press inline-flex h-11 w-fit shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
         >
-          <Rss className="size-3.5 text-ice" aria-hidden />
+          <Rss className="size-4 text-ice" aria-hidden />
           خوراک RSS
         </a>
       </header>
 
       <div className="mt-10">
-        <BlogListing posts={posts} categories={cats} activeCategory={category} query={q} total={total} />
+        <BlogListing
+          posts={posts}
+          categories={cats}
+          activeCategory={category}
+          query={q}
+          total={total}
+          page={page}
+          pageSize={PAGE_SIZE}
+        />
       </div>
     </div>
   );

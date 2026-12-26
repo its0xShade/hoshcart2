@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Gift, LayoutDashboard, LogOut, Package, Shield, Wallet, Headset } from "lucide-react";
+import { Gift, Headset, LayoutDashboard, LogOut, Package, Shield, Wallet } from "lucide-react";
 
 import { useToast } from "@/components/ui/Toast";
 import type { User } from "@/lib/types";
@@ -29,14 +29,16 @@ export function DashboardNav({ user }: { user: User }) {
 
   return (
     <aside className="lg:sticky lg:top-24 lg:self-start">
-      <div className="glass rounded-[24px] p-3">
-        <div className="flex items-center gap-3 rounded-2xl bg-surface-soft px-3.5 py-3">
-          <span className="grid size-10 place-items-center rounded-full border border-ice/30 bg-ice/10 text-sm font-semibold text-ice">
+      <div className="glass rounded-[28px] p-3">
+        <div className="flex items-center gap-3 rounded-[20px] bg-[var(--surface-2)] p-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[linear-gradient(145deg,#3aa0ff,#5856d6)] text-sm font-bold text-white">
             {(user.first_name ?? user.email ?? "ک").slice(0, 1)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-medium text-ink">{user.first_name ?? "کاربر هوش کارت"}</p>
-            <p className="ltr-isolate truncate text-[11px] text-ink-faint">{user.email ?? user.telegram_username ?? user.id.slice(0, 8)}</p>
+            <p className="truncate text-sm font-bold text-ink">{user.first_name ?? "کاربر هوش کارت"}</p>
+            <p className="ltr-isolate truncate text-left text-xs text-ink-faint">
+              {user.email ?? user.telegram_username ?? user.id.slice(0, 8)}
+            </p>
           </div>
         </div>
 
@@ -47,11 +49,14 @@ export function DashboardNav({ user }: { user: User }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[13px] transition-colors ${
-                  active ? "bg-ice/10 text-ice" : "text-ink-muted hover:bg-surface-soft hover:text-ink"
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-sm transition-colors duration-150 ${
+                  active
+                    ? "bg-ice/12 font-bold text-ice"
+                    : "font-medium text-ink-muted hover:bg-[var(--surface-2)] hover:text-ink"
                 }`}
               >
-                <item.icon className="size-4" aria-hidden />
+                <item.icon className="size-4 shrink-0" aria-hidden />
                 {item.label}
               </Link>
             );
@@ -59,11 +64,14 @@ export function DashboardNav({ user }: { user: User }) {
           {user.is_admin ? (
             <Link
               href="/admin"
-              className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[13px] transition-colors ${
-                pathname.startsWith("/admin") ? "bg-ice/10 text-ice" : "text-ink-muted hover:bg-surface-soft hover:text-ink"
+              aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+              className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-sm transition-colors duration-150 ${
+                pathname.startsWith("/admin")
+                  ? "bg-ice/12 font-bold text-ice"
+                  : "font-medium text-ink-muted hover:bg-[var(--surface-2)] hover:text-ink"
               }`}
             >
-              <Shield className="size-4" aria-hidden />
+              <Shield className="size-4 shrink-0" aria-hidden />
               پنل ادمین
             </Link>
           ) : null}
@@ -72,9 +80,9 @@ export function DashboardNav({ user }: { user: User }) {
         <button
           type="button"
           onClick={logout}
-          className="mt-2 flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[13px] text-ink-muted transition-colors hover:bg-rose/10 hover:text-rose"
+          className="mt-2 flex min-h-11 w-full items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-sm font-medium text-ink-muted transition-colors duration-150 hover:bg-rose/10 hover:text-rose"
         >
-          <LogOut className="size-4" aria-hidden />
+          <LogOut className="size-4 shrink-0" aria-hidden />
           خروج از حساب
         </button>
       </div>

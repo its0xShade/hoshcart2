@@ -206,11 +206,11 @@ export function ProductsManager({ products }: { products: Product[] }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <Boxes className="size-4 text-ice" aria-hidden />
             مدیریت محصولات و پلن‌ها
           </h2>
-          <p className="mt-1.5 text-[12px] text-ink-muted">
+          <p className="mt-1.5 text-[13px] text-ink-muted">
             {faDigits(products.length)} محصول و {faDigits(products.reduce((sum, p) => sum + p.plans.length, 0))} پلن
           </p>
         </div>
@@ -221,13 +221,13 @@ export function ProductsManager({ products }: { products: Product[] }) {
       </div>
 
       {productOpen ? (
-        <div className="glass-strong rounded-[24px] p-5 sm:p-6">
+        <div className="glass-strong rounded-[18px] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-ink">{productEditingId ? "ویرایش محصول" : "محصول جدید"}</h3>
+            <h3 className="text-base font-bold text-ink">{productEditingId ? "ویرایش محصول" : "محصول جدید"}</h3>
             <button
               type="button"
               onClick={() => setProductOpen(false)}
-              className="grid size-9 cursor-pointer place-items-center rounded-xl text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+              className="grid size-11 cursor-pointer place-items-center rounded-[18px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
               aria-label="بستن فرم"
             >
               <X className="size-4" aria-hidden />
@@ -256,7 +256,7 @@ export function ProductsManager({ products }: { products: Product[] }) {
               placeholder={"دسترسی به جدیدترین مدل‌ها\nگارانتی تعویض ۳۰ روزه"}
             />
           </div>
-          <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-[13px] text-ink-muted">
+          <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-ink-muted">
             <input
               type="checkbox"
               checked={productForm.is_active}
@@ -278,13 +278,13 @@ export function ProductsManager({ products }: { products: Product[] }) {
       ) : null}
 
       {planOpen ? (
-        <div className="glass-strong rounded-[24px] p-5 sm:p-6">
+        <div className="glass-strong rounded-[18px] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-ink">{planEditingId ? "ویرایش پلن" : "پلن جدید"}</h3>
+            <h3 className="text-base font-bold text-ink">{planEditingId ? "ویرایش پلن" : "پلن جدید"}</h3>
             <button
               type="button"
               onClick={() => setPlanOpen(false)}
-              className="grid size-9 cursor-pointer place-items-center rounded-xl text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+              className="grid size-11 cursor-pointer place-items-center rounded-[18px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
               aria-label="بستن فرم"
             >
               <X className="size-4" aria-hidden />
@@ -292,14 +292,14 @@ export function ProductsManager({ products }: { products: Product[] }) {
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label htmlFor="plan-product" className="mb-1.5 block text-[13px] font-medium text-ink-muted">
+              <label htmlFor="plan-product" className="mb-1.5 block text-sm font-medium text-ink-muted">
                 محصول
               </label>
               <select
                 id="plan-product"
                 value={planForm.product_id}
                 onChange={(e) => setPl("product_id", e.target.value)}
-                className="h-12 w-full cursor-pointer rounded-[14px] border border-line bg-surface-2 px-3 text-sm text-ink focus:border-ice/50 focus:outline-none"
+                className="field cursor-pointer"
               >
                 <option value="">انتخاب محصول</option>
                 {products.map((product) => (
@@ -318,7 +318,7 @@ export function ProductsManager({ products }: { products: Product[] }) {
             <Input label="قیمت USDT" name="pl-usdt" value={planForm.price_usdt} onChange={(e) => setPl("price_usdt", e.target.value)} dir="ltr" placeholder="12.90" />
             <Input label="قیمت قبل از تخفیف (ریال)" name="pl-compare" type="number" value={planForm.compare_at_price_irr} onChange={(e) => setPl("compare_at_price_irr", e.target.value)} dir="ltr" />
           </div>
-          <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-[13px] text-ink-muted">
+          <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-sm text-ink-muted">
             <input
               type="checkbox"
               checked={planForm.is_active}
@@ -343,26 +343,25 @@ export function ProductsManager({ products }: { products: Product[] }) {
         {products.map((product) => {
           const accent = product.accent || "#7DD3FC";
           return (
-            <div key={product.id} className="glass rounded-[24px] p-5">
+            <div key={product.id} className="glass rounded-[18px] p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <span
-                    className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line text-base font-bold"
-                    style={{ background: `${accent}1f`, color: accent }}
+                    className="relative grid size-11 shrink-0 place-items-center rounded-[18px] border border-line bg-surface-2 text-base font-semibold text-ink"
                     aria-hidden
                   >
                     {(product.brand || product.name).slice(0, 1).toUpperCase()}
                   </span>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-[15px] font-bold text-ink">{product.name}</h3>
+                      <h3 className="text-base font-semibold text-ink">{product.name}</h3>
                       <StatusPill tone={product.is_active ? "mint" : "muted"}>{product.is_active ? "فعال" : "غیرفعال"}</StatusPill>
-                      <span className="ltr-isolate font-mono text-[10.5px] text-ink-faint" dir="ltr">
+                      <span className="ltr-isolate font-mono text-xs text-ink-faint" dir="ltr">
                         /{product.slug}
                       </span>
                     </div>
-                    <p className="mt-1 text-[12px] text-ink-muted">
-                      {product.brand} · از {formatToman(product.min_price_irr)} تومان · {faDigits(product.stock)} موجود
+                    <p className="mt-1 text-[13px] text-ink-muted">
+                      {product.brand}، از {formatToman(product.min_price_irr)} تومان، {faDigits(product.stock)} موجود
                     </p>
                   </div>
                 </div>
@@ -378,9 +377,9 @@ export function ProductsManager({ products }: { products: Product[] }) {
                 </div>
               </div>
 
-              <div className="mt-4 overflow-x-auto rounded-2xl border border-line">
-                <table className="w-full min-w-[560px] text-right text-[12.5px]">
-                  <thead className="border-b border-line bg-surface-soft text-[11px] text-ink-faint">
+              <div className="mt-4 overflow-x-auto border-y border-line">
+                <table className="w-full min-w-[560px] text-right text-[13px]">
+                  <thead className="border-b border-line bg-surface-soft text-xs text-ink-faint">
                     <tr>
                       <th className="px-4 py-2.5 font-medium">پلن</th>
                       <th className="px-4 py-2.5 font-medium">مدت</th>
@@ -406,7 +405,7 @@ export function ProductsManager({ products }: { products: Product[] }) {
                           <button
                             type="button"
                             onClick={() => openEditPlan(plan)}
-                            className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+                            className="grid size-11 cursor-pointer place-items-center rounded-[18px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink sm:size-8"
                             aria-label={`ویرایش پلن ${plan.name}`}
                             title="ویرایش پلن"
                           >
@@ -422,7 +421,7 @@ export function ProductsManager({ products }: { products: Product[] }) {
           );
         })}
         {products.length === 0 ? (
-          <div className="glass rounded-[24px] p-8 text-center text-[13px] text-ink-muted">محصولی ثبت نشده است.</div>
+          <div className="glass rounded-[18px] p-8 text-center text-sm text-ink-muted">محصولی ثبت نشده است.</div>
         ) : null}
       </div>
     </div>

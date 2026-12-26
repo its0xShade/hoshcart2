@@ -31,16 +31,16 @@ export function formatRate(usdToman: number): string {
 }
 
 export function formatDate(iso?: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "ثبت نشده";
   try {
     return new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "long", day: "numeric" }).format(new Date(iso));
   } catch {
-    return "—";
+    return "ثبت نشده";
   }
 }
 
 export function formatDateTime(iso?: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "ثبت نشده";
   try {
     return new Intl.DateTimeFormat("fa-IR", {
       year: "numeric",
@@ -50,7 +50,7 @@ export function formatDateTime(iso?: string | null): string {
       minute: "2-digit",
     }).format(new Date(iso));
   } catch {
-    return "—";
+    return "ثبت نشده";
   }
 }
 

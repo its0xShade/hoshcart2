@@ -4,7 +4,8 @@ import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
 import { CopyButton } from "@/components/ui/CopyButton";
-import { formatDate, daysLeft, faDigits } from "@/lib/format";
+import { StatusPill } from "@/components/ui/StatusPill";
+import { daysLeft, faDigits, formatDate } from "@/lib/format";
 import type { Credentials } from "@/lib/types";
 
 export function CredentialsCard({ credentials }: { credentials: Credentials }) {
@@ -12,37 +13,37 @@ export function CredentialsCard({ credentials }: { credentials: Credentials }) {
   const left = daysLeft(credentials.warranty_until);
 
   return (
-    <div className="glass-strong rounded-[24px] p-5 sm:p-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-ink">اطلاعات اکانت</h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-mint/25 bg-mint/10 px-2.5 py-1 text-[11px] text-mint">
+    <div className="glass-strong rim rounded-[28px] p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-bold text-ink">اطلاعات اکانت</h2>
+        <StatusPill tone="mint" dot>
           <ShieldCheck className="size-3.5" aria-hidden />
-          گارانتی فعال · {faDigits(left)} روز مانده
-        </span>
+          گارانتی فعال، {faDigits(left)} روز مانده
+        </StatusPill>
       </div>
 
-      <div className="mt-5 space-y-3">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-soft px-4 py-3.5">
+      <div className="mt-5 space-y-2.5">
+        <div className="flex items-center justify-between gap-3 rounded-[18px] bg-[var(--surface-2)] px-4 py-3">
           <div className="min-w-0">
-            <p className="text-[11px] text-ink-faint">ایمیل</p>
-            <p className="ltr-isolate truncate font-mono text-sm text-ink">{credentials.email}</p>
+            <p className="text-xs text-ink-faint">ایمیل</p>
+            <p className="ltr-isolate truncate text-left font-mono text-[15px] text-ink">{credentials.email}</p>
           </div>
           <CopyButton value={credentials.email} label="کپی" />
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-soft px-4 py-3.5">
+        <div className="flex items-center justify-between gap-3 rounded-[18px] bg-[var(--surface-2)] px-4 py-3">
           <div className="min-w-0">
-            <p className="text-[11px] text-ink-faint">رمز عبور</p>
-            <p className="ltr-isolate truncate font-mono text-sm tracking-wider text-ink">
+            <p className="text-xs text-ink-faint">رمز عبور</p>
+            <p className="ltr-isolate truncate text-left font-mono text-[15px] text-ink">
               {revealed ? credentials.password : "••••••••••••"}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setRevealed((v) => !v)}
               aria-label={revealed ? "پنهان کردن رمز" : "نمایش رمز"}
-              className="grid size-9 cursor-pointer place-items-center rounded-xl border border-line bg-surface-soft text-ink-muted transition-all hover:border-ice/40 hover:text-ink active:scale-95"
+              className="press grid size-11 place-items-center rounded-full bg-[var(--surface-2)] text-ink-muted transition-colors hover:text-ink"
             >
               {revealed ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
             </button>
@@ -52,13 +53,13 @@ export function CredentialsCard({ credentials }: { credentials: Credentials }) {
       </div>
 
       {credentials.notes ? (
-        <p className="mt-4 rounded-2xl border border-line bg-surface-soft px-4 py-3 text-[12px] leading-6 text-ink-muted">
+        <p className="mt-3 rounded-[18px] bg-[var(--surface-2)] px-4 py-3 text-sm leading-7 text-ink-muted">
           {credentials.notes}
         </p>
       ) : null}
 
-      <p className="mt-4 text-[11px] text-ink-faint">
-        پایان گارانتی: {formatDate(credentials.warranty_until)} · این اطلاعات را در اختیار دیگران قرار ندهید.
+      <p className="mt-4 text-xs leading-6 text-ink-faint">
+        پایان گارانتی: {formatDate(credentials.warranty_until)}. این اطلاعات را در اختیار دیگران قرار ندهید.
       </p>
     </div>
   );

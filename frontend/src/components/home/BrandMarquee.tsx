@@ -1,21 +1,36 @@
-const brands = ["OpenAI", "Anthropic", "Cursor", "Perplexity", "Google Gemini", "GitHub Copilot", "Midjourney", "Notion AI"];
+import Link from "next/link";
 
-export function BrandMarquee() {
-  const row = [...brands, ...brands];
+import { BrandMark } from "@/components/ui/BrandMark";
+import type { Product } from "@/lib/types";
+
+export function BrandMarquee({ products }: { products: Product[] }) {
+  if (products.length === 0) return null;
+  const items = products.length >= 5 ? products : [...products, ...products, ...products].slice(0, 6);
+  const track = [...items, ...items];
+
   return (
-    <section aria-label="سرویس‌های پشتیبانی‌شده" className="relative border-y border-line bg-surface-soft py-6">
-      <div className="mx-auto max-w-6xl px-5">
-        <p className="mb-4 text-center text-[11px] tracking-wide text-ink-faint">اکانت سرویس‌هایی که هر روز با آن‌ها کار می‌کنید</p>
-        <div className="relative overflow-hidden [mask-image:linear-gradient(to_left,transparent,black_12%,black_88%,transparent)]">
-          <div className="animate-marquee flex w-max items-center gap-10">
-            {row.map((brand, index) => (
-              <span key={`${brand}-${index}`} className="flex items-center gap-10 whitespace-nowrap text-[15px] font-medium tracking-tight text-ink-muted/70">
-                {brand}
-                <span className="size-1 rounded-full bg-ink-faint/50" aria-hidden />
-              </span>
-            ))}
-          </div>
-        </div>
+    <section aria-label="سرویس‌های پشتیبانی‌شده" className="py-10 sm:py-12">
+      <p className="text-center text-xs font-semibold tracking-wide text-ink-faint">سرویس‌های پشتیبانی‌شده</p>
+      <div className="marquee mt-5" dir="ltr">
+        <ul className="marquee-track gap-3">
+          {track.map((product, index) => (
+            <li key={`${product.id}-${index}`} className="shrink-0">
+              <Link
+                href={`/products/${product.slug}`}
+                className="glass glass-hover flex items-center gap-2.5 rounded-full py-2 pe-5 ps-2.5"
+              >
+                <span
+                  className="grid size-9 place-items-center rounded-full"
+                  style={{ background: `color-mix(in srgb, ${product.accent} 16%, transparent)` }}
+                >
+                  <BrandMark brand={product.brand} accent={product.accent} className="size-5" />
+                </span>
+                <span className="ltr-isolate text-sm font-semibold text-ink">{product.brand}</span>
+                <span className="text-xs text-ink-muted">{product.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

@@ -14,7 +14,7 @@ export default async function AdminPage() {
   if (!user || !user.is_admin) notFound();
   const products = (await serverFetch<Product[]>("/products")) ?? [];
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-28 pb-10 sm:pt-36">
+    <div className="mx-auto max-w-[1240px] px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
       <AdminPanel products={products} />
     </div>
   );

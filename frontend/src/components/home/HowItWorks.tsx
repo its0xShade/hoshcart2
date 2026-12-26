@@ -1,56 +1,55 @@
-import { CreditCard, KeyRound, MousePointerClick } from "lucide-react";
+import { CreditCard, MousePointerClick, Rocket } from "lucide-react";
 
 import { Reveal } from "@/components/ui/Reveal";
 
 const steps = [
   {
     number: "۰۱",
-    icon: MousePointerClick,
     title: "پلن را انتخاب کن",
-    text: "محصول و مدت اشتراک را انتخاب کن؛ موجودی و قیمت لحظه‌ای است. پرداخت ریالی، کریپتو یا کیف پول.",
+    text: "محصول و مدت اشتراک را انتخاب کن؛ موجودی و قیمت لحظه‌ای است.",
+    icon: MousePointerClick,
   },
   {
     number: "۰۲",
-    icon: CreditCard,
     title: "پرداخت امن",
-    text: "پرداخت در درگاه زرین‌پال یا شبکه TON/USDT انجام می‌شود و بلافاصله در سمت سرور تأیید می‌گردد.",
+    text: "درگاه ریالی زرین‌پال، USDT یا TON، یا کیف پول هوش کارت.",
+    icon: CreditCard,
   },
   {
     number: "۰۳",
-    icon: KeyRound,
-    title: "تحویل آنی و کد ورود",
-    text: "اکانت همان لحظه در داشبورد و ربات تلگرام تحویل داده می‌شود؛ کد ورود را با یک کلیک دریافت کن.",
+    title: "تحویل آنی",
+    text: "اکانت همان لحظه در داشبورد و ربات تلگرام؛ کد ورود با یک کلیک.",
+    icon: Rocket,
   },
 ];
 
 export function HowItWorks() {
   return (
-    <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:py-24">
-      <Reveal className="mx-auto max-w-2xl text-center">
-        <p className="text-[12px] font-medium text-ice">فرایند خرید</p>
-        <h2 className="text-balance mt-2 text-3xl font-bold tracking-tight sm:text-4xl">سه قدم تا اولین اکانت</h2>
-        <p className="mt-3 text-sm leading-7 text-ink-muted">
-          بدون تماس با پشتیبانی، بدون انتظار برای تأیید دستی. همه‌چیز خودکار و در چند ثانیه.
+    <section id="how" className="mx-auto max-w-[1240px] scroll-mt-28 px-5 py-14 sm:px-8 sm:py-20">
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="text-sm font-semibold text-ice">خرید در سه قدم</p>
+        <h2 className="mt-2 text-[length:var(--text-section)] font-extrabold text-ink">از انتخاب تا تحویل، چند ثانیه</h2>
+        <p className="mt-4 text-[length:var(--text-lead)] leading-[1.9] text-ink-muted">
+          بدون تماس با پشتیبانی و بدون انتظار برای تأیید دستی.
         </p>
-      </Reveal>
+      </div>
 
-      <div className="relative mt-12 grid gap-4 md:grid-cols-3">
-        <div className="pointer-events-none absolute inset-x-[16%] top-12 hidden border-t border-dashed border-line md:block" aria-hidden />
+      <ol className="relative mt-10 grid gap-4 md:grid-cols-3">
         {steps.map((step, index) => (
-          <Reveal key={step.number} delay={index * 0.08}>
-            <div className="glass glass-hover relative h-full rounded-[24px] p-6">
-              <div className="flex items-center justify-between">
-                <span className="grid size-11 place-items-center rounded-2xl border border-ice/25 bg-ice/10 text-ice">
-                  <step.icon className="size-5" aria-hidden />
-                </span>
-                <span className="tabular text-2xl font-bold text-ink/10">{step.number}</span>
-              </div>
-              <h3 className="mt-5 text-lg font-semibold text-ink">{step.title}</h3>
-              <p className="mt-2 text-[13px] leading-7 text-ink-muted">{step.text}</p>
+          <Reveal key={step.number} as="li" delay={index * 90}>
+            <div className="surface glass-hover relative h-full overflow-hidden rounded-[28px] p-7">
+              <span className="pointer-events-none absolute -end-2 -top-4 font-display text-[88px] font-extrabold leading-none text-ink/[0.05]" aria-hidden>
+                {step.number}
+              </span>
+              <span className="grid size-12 place-items-center rounded-[16px] bg-[linear-gradient(145deg,#3aa0ff,#0071e3_55%,#5856d6)] text-white shadow-[0_10px_24px_-10px_rgba(0,113,227,0.8),inset_0_1px_0_rgba(255,255,255,0.4)]">
+                <step.icon className="size-5" aria-hidden />
+              </span>
+              <h3 className="mt-5 text-[length:var(--text-title)] font-bold text-ink">{step.title}</h3>
+              <p className="mt-2 text-[15px] leading-8 text-ink-muted">{step.text}</p>
             </div>
           </Reveal>
         ))}
-      </div>
+      </ol>
     </section>
   );
 }

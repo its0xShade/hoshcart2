@@ -1,56 +1,46 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { KeyRound, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { AuthForm } from "@/components/auth/AuthForm";
+import { Logo } from "@/components/ui/Logo";
 import { getCurrentUser } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "ورود و ثبت‌نام" };
+export const metadata: Metadata = {
+  title: "ورود و ثبت‌نام",
+  robots: { index: false, follow: true },
+};
 
-type Props = { searchParams: Promise<{ next?: string; ref?: string }> };
+type Props = { searchParams: Promise<{ next?: string; ref?: string; mode?: string }> };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const { next, ref } = await searchParams;
+  const { next, ref, mode } = await searchParams;
   const user = await getCurrentUser();
-  const safeNext = next && next.startsWith("/") ? next : "/dashboard";
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  const initialMode = mode === "register" ? "register" : "login";
   if (user) redirect(safeNext);
 
   return (
-    <div className="mx-auto grid min-h-[80vh] max-w-6xl items-center gap-12 px-5 pt-28 pb-16 sm:pt-32 lg:grid-cols-2">
-      <div className="hidden lg:block">
-        <p className="text-[12px] font-medium text-ice">هوش کارت</p>
-        <h2 className="text-balance mt-3 text-4xl font-bold leading-[1.4] tracking-tight">
-          اکانت هوش مصنوعی‌ات را
-          <br />
-          <span className="text-gradient">همین حالا</span> تحویل بگیر.
-        </h2>
-        <p className="mt-4 max-w-md text-sm leading-8 text-ink-muted">
-          با ورود به حساب، سفارش‌ها، کیف پول و کد ورود اکانت‌ها در یک داشبورد امن در دسترس شماست.
-        </p>
-        <ul className="mt-8 space-y-4 text-sm text-ink-muted">
-          <li className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl border border-line bg-surface-soft text-ice">
-              <Zap className="size-4" aria-hidden />
-            </span>
-            تحویل آنی بلافاصله پس از پرداخت
-          </li>
-          <li className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl border border-line bg-surface-soft text-ice">
-              <KeyRound className="size-4" aria-hidden />
-            </span>
-            دریافت خودکار کد ورود (2FA)
-          </li>
-          <li className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl border border-line bg-surface-soft text-mint">
-              <ShieldCheck className="size-4" aria-hidden />
-            </span>
-            گارانتی تعویض در طول دوره اشتراک
-          </li>
-        </ul>
+    <div className="relative flex min-h-dvh flex-col items-center justify-center px-5 py-12 sm:px-8">
+      <div
+        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-35 blur-3xl"
+        style={{ background: "radial-gradient(circle, var(--accent) 0%, transparent 70%)" }}
+        aria-hidden
+      />
+
+      <div className="mb-6 flex w-full max-w-[460px] items-center justify-between px-1">
+        <Logo />
+        <Link
+          href="/"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-muted transition-colors hover:bg-[var(--surface-2)] hover:text-ink"
+        >
+          <ArrowRight className="size-4" aria-hidden />
+          بازگشت
+        </Link>
       </div>
-      <div className="flex justify-center lg:justify-start">
-        <AuthForm next={safeNext} referral={ref} />
-      </div>
+
+      <AuthForm next={safeNext} referral={ref} initialMode={initialMode} />
     </div>
   );
 }

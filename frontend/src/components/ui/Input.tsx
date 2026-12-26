@@ -1,55 +1,110 @@
 "use client";
 
-import { forwardRef } from "react";
-import type { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { forwardRef, useId } from "react";
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 
-const fieldBase =
-  "w-full rounded-[14px] border border-line bg-surface-soft px-4 text-sm text-ink placeholder:text-ink-faint transition-colors duration-200 focus:border-ice/50 focus:bg-surface-soft focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice";
-
-type InputProps = InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string };
+type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+  label?: string;
+  hint?: string;
+  error?: string;
+  startIcon?: ReactNode;
+  endIcon?: ReactNode;
+};
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { label, hint, error, className = "", id, ...rest },
+  { label, hint, error, startIcon, endIcon, className = "", id, style, ...rest },
   ref,
 ) {
-  const inputId = id ?? rest.name;
+  const autoId = useId();
+  const inputId = id ?? rest.name ?? autoId;
+  const errorId = `${inputId}-error`;
+  const hintId = `${inputId}-hint`;
+  const hasStart = Boolean(startIcon);
+  const hasEnd = Boolean(endIcon);
+  const mergedStyle = {
+    ...(hasStart ? { paddingInlineStart: 46 } : {}),
+    ...(hasEnd ? { paddingInlineEnd: 46 } : {}),
+    ...style,
+  };
   return (
     <div className="space-y-2">
       {label ? (
-        <label htmlFor={inputId} className="block text-[13px] font-medium text-ink-muted">
+        <label htmlFor={inputId} className="block text-sm font-medium text-ink-muted">
           {label}
         </label>
       ) : null}
-      <input ref={ref} id={inputId} className={`${fieldBase} h-12 ${error ? "border-rose/50" : ""} ${className}`} {...rest} />
+      <div className="relative">
+        {startIcon ? (
+          <span
+            className="pointer-events-none absolute top-1/2 start-4 flex -translate-y-1/2 items-center text-ink-faint"
+            aria-hidden
+          >
+            {startIcon}
+          </span>
+        ) : null}
+        <input
+          ref={ref}
+          id={inputId}
+          className={`field ${className}`}
+          style={mergedStyle}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : hint ? hintId : undefined}
+          {...rest}
+        />
+        {endIcon ? (
+          <span
+            className="pointer-events-none absolute top-1/2 end-4 flex -translate-y-1/2 items-center text-ink-faint"
+            aria-hidden
+          >
+            {endIcon}
+          </span>
+        ) : null}
+      </div>
       {error ? (
-        <p className="text-xs text-rose" role="alert">
+        <p id={errorId} className="text-sm text-rose" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-ink-faint">{hint}</p>
+        <p id={hintId} className="text-sm text-ink-faint">
+          {hint}
+        </p>
       ) : null}
     </div>
   );
 });
 
-type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string };
+type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string; hint?: string };
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { label, error, className = "", id, ...rest },
+  { label, error, hint, className = "", id, ...rest },
   ref,
 ) {
-  const inputId = id ?? rest.name;
+  const autoId = useId();
+  const inputId = id ?? rest.name ?? autoId;
+  const errorId = `${inputId}-error`;
+  const hintId = `${inputId}-hint`;
   return (
     <div className="space-y-2">
       {label ? (
-        <label htmlFor={inputId} className="block text-[13px] font-medium text-ink-muted">
+        <label htmlFor={inputId} className="block text-sm font-medium text-ink-muted">
           {label}
         </label>
       ) : null}
-      <textarea ref={ref} id={inputId} className={`${fieldBase} min-h-28 py-3 leading-7 ${error ? "border-rose/50" : ""} ${className}`} {...rest} />
+      <textarea
+        ref={ref}
+        id={inputId}
+        className={`field ${className}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : hint ? hintId : undefined}
+        {...rest}
+      />
       {error ? (
-        <p className="text-xs text-rose" role="alert">
+        <p id={errorId} className="text-sm text-rose" role="alert">
           {error}
+        </p>
+      ) : hint ? (
+        <p id={hintId} className="text-sm text-ink-faint">
+          {hint}
         </p>
       ) : null}
     </div>

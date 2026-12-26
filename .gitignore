@@ -36,3 +36,6 @@ uploads/
 Thumbs.db
 .idea/
 .vscode/
+
+.hallmark/
+hooshcard-audit-report.pdf

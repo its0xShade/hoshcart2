@@ -54,11 +54,11 @@ export function AuditLogs() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
             <History className="size-4 text-ice" aria-hidden />
             گزارش فعالیت (Audit Log)
           </h2>
-          <p className="mt-1.5 text-[12px] text-ink-muted">{faDigits(logs.length)} رویداد اخیر</p>
+          <p className="mt-1.5 text-[13px] text-ink-muted">{faDigits(logs.length)} رویداد اخیر</p>
         </div>
         <Button variant="secondary" size="sm" onClick={load} loading={loading}>
           <RefreshCw className="size-3.5" aria-hidden />
@@ -66,10 +66,10 @@ export function AuditLogs() {
         </Button>
       </div>
 
-      <div className="glass overflow-hidden rounded-[24px]">
+      <div className="glass overflow-hidden rounded-[18px]">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-right text-[13px]">
-            <thead className="border-b border-line text-[11px] text-ink-faint">
+          <table className="w-full min-w-[640px] text-right text-sm">
+            <thead className="border-b border-line text-xs text-ink-faint">
               <tr>
                 <th className="px-4 py-3 font-medium">رویداد</th>
                 <th className="px-4 py-3 font-medium">موجودیت</th>
@@ -82,12 +82,12 @@ export function AuditLogs() {
               {logs.map((entry) => (
                 <tr key={entry.id} className="transition-colors hover:bg-surface-soft">
                   <td className="px-4 py-3 text-ink">{actionLabels[entry.action] ?? entry.action}</td>
-                  <td className="px-4 py-3 text-ink-muted">{entry.entity || "—"}</td>
-                  <td className="ltr-isolate px-4 py-3 font-mono text-[11px] text-ink-faint" dir="ltr">
-                    {entry.entity_id ? entry.entity_id.slice(0, 8) : "—"}
+                  <td className="px-4 py-3 text-ink-muted">{entry.entity || "ثبت نشده"}</td>
+                  <td className="ltr-isolate px-4 py-3 font-mono text-xs text-ink-faint" dir="ltr">
+                    {entry.entity_id ? entry.entity_id.slice(0, 8) : "ثبت نشده"}
                   </td>
-                  <td className="ltr-isolate px-4 py-3 font-mono text-[10.5px] text-ink-faint" dir="ltr">
-                    {entry.meta && Object.keys(entry.meta).length > 0 ? JSON.stringify(entry.meta) : "—"}
+                  <td className="ltr-isolate px-4 py-3 font-mono text-xs text-ink-faint" dir="ltr">
+                    {entry.meta && Object.keys(entry.meta).length > 0 ? JSON.stringify(entry.meta) : "ثبت نشده"}
                   </td>
                   <td className="px-4 py-3 text-ink-faint">{formatDateTime(entry.created_at)}</td>
                 </tr>
@@ -96,9 +96,9 @@ export function AuditLogs() {
           </table>
         </div>
         {!loading && logs.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[13px] text-ink-muted">هنوز رویدادی ثبت نشده است.</p>
+          <p className="px-4 py-8 text-center text-sm text-ink-muted">هنوز رویدادی ثبت نشده است.</p>
         ) : null}
-        {loading ? <p className="px-4 py-8 text-center text-[13px] text-ink-muted">در حال بارگذاری…</p> : null}
+        {loading ? <p className="px-4 py-8 text-center text-sm text-ink-muted">در حال بارگذاری…</p> : null}
       </div>
     </div>
   );

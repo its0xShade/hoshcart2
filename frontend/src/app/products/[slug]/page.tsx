@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, ChevronLeft, Scale, ShieldCheck, Sparkles } from "lucide-react";
+import { Check, ChevronLeft, KeyRound, ShieldCheck, Zap } from "lucide-react";
 
+import { MobileBuyBar } from "@/components/products/MobileBuyBar";
+import { PlanComparisonTable } from "@/components/products/PlanComparisonTable";
 import { PlanPicker } from "@/components/products/PlanPicker";
 import { ReviewsSection } from "@/components/products/ReviewsSection";
 import { StarRating } from "@/components/products/StarRating";
+import { Latin } from "@/components/ui/BiDi";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { RateNote } from "@/components/ui/RateNote";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { serverFetch } from "@/lib/api";
@@ -22,7 +26,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await serverFetch<Product>(`/products/${slug}`);
   if (!product) return { title: "محصول پیدا نشد" };
-  return { title: product.name, description: product.tagline };
+  const description = `${product.tagline} خرید آنی با تحویل لحظه‌ای و گارانتی تعویض.`;
+  return {
+    title: product.name,
+    description,
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: { title: `${product.name} | هوش کارت`, description, type: "website", locale: "fa_IR" },
+    twitter: { card: "summary_large_image", title: product.name, description },
+  };
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -76,124 +87,115 @@ export default async function ProductPage({ params }: Props) {
       { name: product.name, path: `/products/${product.slug}` },
     ]),
   ];
-  const productCompares = (compares ?? []).filter((item) => item.a.slug === product.slug || item.b.slug === product.slug);
-
-  const accent = product.accent || "#7DD3FC";
-  const initial = (product.brand || product.name).trim().slice(0, 1).toUpperCase();
+  const productCompares = (compares ?? []).filter(
+    (item) => item.a.slug === product.slug || item.b.slug === product.slug,
+  );
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-28 pb-10 sm:pt-36">
+    <div className="mx-auto max-w-[1240px] px-5 pb-28 pt-28 sm:px-8 sm:pt-36 lg:pb-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
-      <nav className="flex items-center gap-1.5 text-[12px] text-ink-faint" aria-label="مسیر صفحه">
-        <Link href="/" className="cursor-pointer transition-colors hover:text-ink">
+
+      <nav className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-faint" aria-label="مسیر صفحه">
+        <Link href="/" className="inline-flex h-9 items-center transition-colors hover:text-ink">
           خانه
         </Link>
         <ChevronLeft className="size-3.5" aria-hidden />
-        <Link href="/products" className="cursor-pointer transition-colors hover:text-ink">
+        <Link href="/products" className="inline-flex h-9 items-center transition-colors hover:text-ink">
           محصولات
         </Link>
         <ChevronLeft className="size-3.5" aria-hidden />
         <span className="text-ink-muted">{product.name}</span>
       </nav>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-        <div>
-          <div className="glass relative overflow-hidden rounded-[28px] p-6 sm:p-8">
-            <div
-              className="pointer-events-none absolute -top-32 -right-20 size-80 rounded-full opacity-25 blur-3xl"
-              style={{ background: accent }}
-              aria-hidden
-            />
-            <div className="relative">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span
-                  className="grid size-14 place-items-center rounded-2xl border border-line text-xl font-bold"
-                  style={{ background: `${accent}1f`, color: accent }}
-                  aria-hidden
-                >
-                  {initial}
-                </span>
-                <StatusPill tone={product.stock > 0 ? "mint" : "muted"} pulse={product.stock > 0}>
-                  {product.stock > 0 ? `${faDigits(product.stock)} اکانت آماده تحویل` : "موجودی تمام شده"}
-                </StatusPill>
-              </div>
-
-              <p className="mt-6 text-[12px] font-medium" style={{ color: accent }}>
-                {product.brand}
-              </p>
-              <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{product.name}</h1>
-              <p className="mt-3 text-base leading-8 text-ink-muted">{product.tagline}</p>
-              {product.rating_count > 0 ? (
-                <a href="#reviews" className="mt-3 inline-flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-80">
-                  <StarRating value={product.rating_average} size={15} showValue count={product.rating_count} />
-                </a>
-              ) : null}
-              <p className="mt-4 text-sm leading-8 text-ink-muted">{product.description}</p>
-
-              {product.features.length > 0 ? (
-                <ul className="mt-7 grid gap-3 sm:grid-cols-2">
-                  {product.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5 rounded-2xl border border-line bg-surface-soft px-3.5 py-3 text-[13px] leading-6 text-ink">
-                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-mint/15 text-mint">
-                        <Check className="size-3" strokeWidth={3} aria-hidden />
-                      </span>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+      <div className="mt-6 grid gap-10 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="grid size-11 place-items-center rounded-[14px]"
+                style={{ background: `color-mix(in srgb, ${product.accent} 15%, transparent)` }}
+              >
+                <BrandMark brand={product.brand} accent={product.accent} className="size-5" />
+              </span>
+              <span className="ltr-isolate text-sm font-semibold text-ink-muted">{product.brand}</span>
             </div>
+            <StatusPill tone={product.stock > 0 ? "mint" : "muted"} dot>
+              {product.stock > 0 ? `${faDigits(product.stock)} اکانت آماده تحویل` : "موجودی تمام شده"}
+            </StatusPill>
           </div>
 
-          <div className="glass mt-4 rounded-[24px] p-6">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <Sparkles className="size-4 text-ice" aria-hidden />
-              چرا خرید از هوش کارت؟
-            </h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <div>
-                <p className="text-[13px] font-medium text-ink">تحویل آنی</p>
-                <p className="mt-1 text-[12px] leading-6 text-ink-muted">اکانت بلافاصله پس از تأیید پرداخت در داشبورد شماست.</p>
-              </div>
-              <div>
-                <p className="text-[13px] font-medium text-ink">کد ورود خودکار</p>
-                <p className="mt-1 text-[12px] leading-6 text-ink-muted">کد ۶ رقمی 2FA را بدون انتظار از داشبورد بگیرید.</p>
-              </div>
-              <div>
-                <p className="text-[13px] font-medium text-ink">گارانتی تعویض</p>
-                <p className="mt-1 text-[12px] leading-6 text-ink-muted">در طول دوره اشتراک، خرابی اکانت رایگان جایگزین می‌شود.</p>
-              </div>
+          <h1 className="mt-4 text-[length:var(--text-display-s)] font-extrabold leading-[1.25] text-ink">
+            <Latin>{product.name}</Latin>
+          </h1>
+          <p className="mt-4 max-w-[52ch] text-[length:var(--text-lead)] leading-[1.9] text-ink-muted">
+            {product.tagline}
+          </p>
+          {product.rating_count > 0 ? (
+            <a href="#reviews" className="mt-4 inline-flex items-center gap-2 transition-opacity hover:opacity-80">
+              <StarRating value={product.rating_average} size={16} showValue count={product.rating_count} />
+            </a>
+          ) : null}
+          <p className="mt-6 max-w-[65ch] text-[15px] leading-8 text-ink-muted">{product.description}</p>
+
+          {product.features.length > 0 ? (
+            <ul className="mt-8 grid gap-2 sm:grid-cols-2">
+              {product.features.map((feature) => (
+                <li
+                  key={feature}
+                  className="glass flex items-start gap-2.5 rounded-[16px] px-4 py-3 text-[15px] leading-7 text-ink"
+                >
+                  <Check className="mt-1 size-4 shrink-0 text-ice" strokeWidth={2.5} aria-hidden />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <PlanComparisonTable plans={product.plans} rate={rate} />
+
+          <div className="mt-12">
+            <h2 className="text-[length:var(--text-section)] font-extrabold text-ink">چرا خرید از هوش کارت</h2>
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              {[
+                { icon: Zap, title: "تحویل آنی", text: "اکانت بلافاصله پس از تأیید پرداخت در داشبورد شماست." },
+                { icon: KeyRound, title: "کد ورود خودکار", text: "کد شش‌رقمی 2FA را بدون انتظار از داشبورد بگیرید." },
+                { icon: ShieldCheck, title: "گارانتی تعویض", text: "در طول دوره اشتراک، خرابی اکانت رایگان جایگزین می‌شود." },
+              ].map((item) => (
+                <div key={item.title} className="surface rounded-[24px] p-5">
+                  <span className="grid size-10 place-items-center rounded-[13px] bg-ice/10 text-ice">
+                    <item.icon className="size-[18px]" aria-hidden />
+                  </span>
+                  <h3 className="mt-4 text-base font-bold text-ink">{item.title}</h3>
+                  <p className="mt-1.5 text-sm leading-7 text-ink-muted">{item.text}</p>
+                </div>
+              ))}
             </div>
           </div>
 
           {productCompares.length > 0 ? (
-            <div className="glass mt-4 rounded-[24px] p-6">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Scale className="size-4 text-ice" aria-hidden />
-                  مقایسه {product.name} با سایر اکانت‌ها
-                </h2>
+            <div className="mt-12">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <h2 className="text-[length:var(--text-section)] font-extrabold text-ink">مقایسه با سایر اکانت‌ها</h2>
                 <Link
                   href={`/buy/${product.slug}`}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-ice transition-colors hover:text-ice-strong"
+                  className="inline-flex h-11 items-center text-sm font-semibold text-ice"
                 >
                   راهنمای کامل خرید
-                  <ArrowLeft className="size-3.5" aria-hidden />
                 </Link>
               </div>
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              <div className="mt-5 space-y-2">
                 {productCompares.map((item) => {
                   const other = item.a.slug === product.slug ? item.b : item.a;
                   return (
                     <Link
                       key={item.slug}
                       href={`/compare/${item.slug}`}
-                      className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-surface-soft px-3.5 py-3 text-[13px] text-ink transition-colors hover:border-ice/30"
+                      className="glass glass-hover flex min-h-14 items-center justify-between gap-3 rounded-[18px] px-4 py-3 text-[15px] font-medium text-ink"
                     >
                       <span>
-                        {product.name} یا {other.name}؟
+                        <Latin>{product.name}</Latin> یا <Latin>{other.name}</Latin>؟
                       </span>
-                      <ArrowLeft className="size-3.5 shrink-0 text-ice transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden />
+                      <ChevronLeft className="size-4 shrink-0 text-ice" aria-hidden />
                     </Link>
                   );
                 })}
@@ -204,17 +206,18 @@ export default async function ProductPage({ params }: Props) {
 
         <div className="lg:sticky lg:top-24 lg:self-start">
           <PlanPicker plans={product.plans} user={user} slug={product.slug} rate={rate} />
-          <div className="mt-3 flex justify-center">
+          <div className="mt-4 flex justify-center">
             <RateNote rate={rate} />
           </div>
-          <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-ink-faint">
-            <ShieldCheck className="size-3.5 text-mint" aria-hidden />
-            پرداخت امن · اطلاعات اکانت رمزنگاری‌شده ذخیره می‌شود
+          <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-ink-faint">
+            <ShieldCheck className="size-4 shrink-0 text-mint" aria-hidden />
+            پرداخت امن، اطلاعات اکانت فقط برای شما نمایش داده می‌شود
           </p>
         </div>
       </div>
 
       <ReviewsSection slug={product.slug} user={user} initial={reviewData} />
+      <MobileBuyBar priceIrr={product.min_price_irr} />
     </div>
   );
 }

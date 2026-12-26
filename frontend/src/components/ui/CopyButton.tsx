@@ -36,9 +36,11 @@ export function CopyButton({
       type="button"
       onClick={copy}
       aria-label={copied ? "کپی شد" : label}
-      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-soft text-xs text-ink-muted transition-all duration-200 hover:border-ice/40 hover:text-ink active:scale-95 ${iconOnly ? "size-9" : "h-9 px-3"} ${className}`}
+      className={`press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-surface-2 text-sm font-medium text-ink-muted transition-colors hover:bg-[var(--fill)] hover:text-ink ${
+        iconOnly ? "size-11" : "h-11 px-4"
+      } ${className}`}
     >
-      {copied ? <Check className="size-3.5 text-mint" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+      {copied ? <Check className="size-4 text-mint" aria-hidden /> : <Copy className="size-4" aria-hidden />}
       {iconOnly ? null : <span>{copied ? "کپی شد" : label}</span>}
     </button>
   );

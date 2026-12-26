@@ -13,9 +13,9 @@ export default async function ReferralPage() {
   const referral = await serverFetch<Referral>("/referral", { token });
   if (!referral) return null;
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">دعوت دوستان</h1>
+        <h1 className="text-2xl font-extrabold text-ink sm:text-3xl">دعوت دوستان</h1>
         <p className="mt-2 text-sm text-ink-muted">با معرفی هوش کارت به دوستانتان، اعتبار کیف پول بگیرید.</p>
       </div>
       <ReferralCard referral={referral} />

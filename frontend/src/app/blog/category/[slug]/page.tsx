@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, FolderOpen } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 import { BlogListing } from "@/components/blog/BlogListing";
 import { serverFetch } from "@/lib/api";
@@ -56,15 +56,15 @@ export default async function BlogCategoryPage({ params }: Props) {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-28 pb-10 sm:pt-36">
+    <div className="mx-auto max-w-[1240px] px-5 pb-16 pt-28 sm:px-8 sm:pt-36">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
 
-      <nav className="flex items-center gap-1.5 text-[12px] text-ink-faint" aria-label="مسیر صفحه">
-        <Link href="/" className="cursor-pointer transition-colors hover:text-ink">
+      <nav className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-faint" aria-label="مسیر صفحه">
+        <Link href="/" className="inline-flex h-9 items-center transition-colors hover:text-ink">
           خانه
         </Link>
         <ChevronLeft className="size-3.5" aria-hidden />
-        <Link href="/blog" className="cursor-pointer transition-colors hover:text-ink">
+        <Link href="/blog" className="inline-flex h-9 items-center transition-colors hover:text-ink">
           وبلاگ
         </Link>
         <ChevronLeft className="size-3.5" aria-hidden />
@@ -72,12 +72,15 @@ export default async function BlogCategoryPage({ params }: Props) {
       </nav>
 
       <header className="mt-6 max-w-2xl">
-        <span className="inline-flex items-center gap-2 rounded-full border border-ice/25 bg-ice/10 px-3 py-1.5 text-[11.5px] font-medium text-ice">
-          <FolderOpen className="size-3.5" aria-hidden />
+        <p className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink-muted">
           دسته‌بندی
-        </span>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl">مقالات {category.name}</h1>
-        {category.description ? <p className="mt-3 text-sm leading-8 text-ink-muted">{category.description}</p> : null}
+        </p>
+        <h1 className="mt-5 text-[length:var(--text-display-s)] font-extrabold leading-[1.3] text-ink">
+          مقالات {category.name}
+        </h1>
+        {category.description ? (
+          <p className="mt-4 text-[length:var(--text-lead)] leading-[1.9] text-ink-muted">{category.description}</p>
+        ) : null}
       </header>
 
       <div className="mt-10">

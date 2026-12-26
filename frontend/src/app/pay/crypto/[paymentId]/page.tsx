@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Coins, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 
+import { PaymentPoller } from "@/components/orders/PaymentPoller";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { StatusPill } from "@/components/ui/StatusPill";
 import { serverFetch } from "@/lib/api";
-import { faDigits } from "@/lib/format";
 
-export const metadata: Metadata = { title: "پرداخت کریپتو" };
+export const metadata: Metadata = { title: "پرداخت کریپتو", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 type PaymentInfo = {
@@ -22,41 +24,45 @@ export default async function CryptoPayPage({ params }: { params: Promise<{ paym
   const payment = await serverFetch<PaymentInfo>(`/payments/${paymentId}`);
   if (!payment) notFound();
   const info = payment.payload ?? {};
+  const paid = payment.status === "paid";
 
   return (
-    <div className="mx-auto max-w-xl px-5 pt-28 pb-16 sm:pt-36">
-      <div className="glass-strong rounded-[28px] p-6 sm:p-8">
-        <span className="grid size-11 place-items-center rounded-2xl border border-line bg-surface-soft text-ice">
-          <Coins className="size-5" aria-hidden />
-        </span>
-        <h1 className="mt-5 text-2xl font-bold tracking-tight">پرداخت با کریپتو</h1>
-        <p className="mt-2 text-[13px] leading-7 text-ink-muted">
+    <div className="mx-auto max-w-xl px-5 pb-16 pt-28 sm:pt-36">
+      <PaymentPoller active={!paid} />
+      <div className="glass-strong rim rounded-[32px] p-6 sm:p-8">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-[length:var(--text-title)] font-extrabold text-ink">پرداخت با کریپتو</h1>
+          <StatusPill tone={paid ? "mint" : "amber"} dot pulse={!paid}>
+            {paid ? "پرداخت‌شده" : "در انتظار تأیید شبکه"}
+          </StatusPill>
+        </div>
+        <p className="mt-2 text-sm leading-7 text-ink-muted">
           مبلغ را دقیقاً به آدرس زیر ارسال کنید. پس از تأیید تراکنش، سفارش به‌صورت خودکار تحویل داده می‌شود.
         </p>
 
-        <dl className="mt-6 space-y-3">
-          <div className="rounded-2xl border border-line bg-surface-soft p-4">
-            <dt className="text-[11px] text-ink-faint">شبکه</dt>
-            <dd className="mt-1 text-sm font-medium text-ink">{info.network ?? payment.currency}</dd>
+        <dl className="mt-6 space-y-2.5">
+          <div className="rounded-[18px] bg-[var(--surface-2)] p-4">
+            <dt className="text-xs text-ink-faint">شبکه</dt>
+            <dd className="mt-1 text-sm font-bold text-ink">{info.network ?? payment.currency}</dd>
           </div>
-          <div className="rounded-2xl border border-line bg-surface-soft p-4">
-            <dt className="text-[11px] text-ink-faint">مبلغ ({payment.currency})</dt>
-            <dd className="ltr-isolate mt-1 flex items-center justify-between gap-3 font-mono text-lg font-semibold text-ink">
+          <div className="rounded-[18px] bg-[var(--surface-2)] p-4">
+            <dt className="text-xs text-ink-faint">مبلغ ({payment.currency})</dt>
+            <dd className="ltr-isolate mt-1 flex items-center justify-between gap-3 font-mono text-lg font-bold text-ink">
               <span>{info.amount ?? payment.amount}</span>
               <CopyButton value={String(info.amount ?? payment.amount)} label="کپی" />
             </dd>
           </div>
-          <div className="rounded-2xl border border-line bg-surface-soft p-4">
-            <dt className="text-[11px] text-ink-faint">آدرس مقصد</dt>
-            <dd className="ltr-isolate mt-1 flex items-center justify-between gap-3 break-all font-mono text-[13px] text-ink">
-              <span>{info.address ?? "—"}</span>
+          <div className="rounded-[18px] bg-[var(--surface-2)] p-4">
+            <dt className="text-xs text-ink-faint">آدرس مقصد</dt>
+            <dd className="ltr-isolate mt-1 flex items-center justify-between gap-3 break-all font-mono text-sm text-ink">
+              <span>{info.address ?? "ثبت نشده"}</span>
               {info.address ? <CopyButton value={info.address} label="کپی" /> : null}
             </dd>
           </div>
           {info.memo ? (
-            <div className="rounded-2xl border border-line bg-surface-soft p-4">
-              <dt className="text-[11px] text-ink-faint">شناسه پرداخت (Memo)</dt>
-              <dd className="ltr-isolate mt-1 flex items-center justify-between gap-3 font-mono text-[13px] text-ink">
+            <div className="rounded-[18px] bg-[var(--surface-2)] p-4">
+              <dt className="text-xs text-ink-faint">شناسه پرداخت (Memo)</dt>
+              <dd className="ltr-isolate mt-1 flex items-center justify-between gap-3 font-mono text-sm text-ink">
                 <span>{info.memo}</span>
                 <CopyButton value={info.memo} label="کپی" />
               </dd>
@@ -64,13 +70,22 @@ export default async function CryptoPayPage({ params }: { params: Promise<{ paym
           ) : null}
         </dl>
 
-        <p className="mt-6 flex items-center gap-2 text-[12px] text-ink-muted">
+        <p className="mt-6 flex items-center gap-2 text-[13px] text-ink-muted">
           <ShieldCheck className="size-4 text-mint" aria-hidden />
-          وضعیت فعلی پرداخت: {payment.status === "paid" ? "پرداخت‌شده" : "در انتظار تأیید شبکه"}
+          وضعیت فعلی پرداخت: {paid ? "پرداخت‌شده" : "در انتظار تأیید شبکه"}
         </p>
-        <p className="mt-3 text-[11px] leading-6 text-ink-faint">
-          پس از ارسال، تراکنش از طریق وب‌هوک تأیید و سفارش شما در داشبورد تحویل داده می‌شود. {faDigits("")}
+        <p className="mt-2 text-xs leading-6 text-ink-faint">
+          پس از ارسال، تراکنش از طریق وب‌هوک تأیید و سفارش شما در داشبورد تحویل داده می‌شود. این صفحه وضعیت را
+          به‌صورت خودکار بررسی می‌کند.
         </p>
+
+        <Link
+          href="/dashboard/orders"
+          className="mt-6 inline-flex h-11 items-center gap-2 text-sm font-semibold text-ice"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          بازگشت به سفارش‌ها
+        </Link>
       </div>
     </div>
   );

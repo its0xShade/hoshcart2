@@ -7,10 +7,11 @@ export function RateNote({ rate, className = "" }: { rate: Rate | null; classNam
   if (!rate) return null;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-soft px-3 py-1.5 text-[11px] text-ink-muted ${className}`}
+      className={`glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] text-ink-muted ${className}`}
     >
-      <CircleDollarSign className="size-3.5 text-ice" aria-hidden />
-      نرخ لحظه‌ای: ۱ دلار = <span className="tabular font-medium text-ink">{formatRate(rate.usd_toman)}</span> تومان
+      <CircleDollarSign className="size-4 text-ice" aria-hidden />
+      نرخ لحظه‌ای: ۱ دلار ={" "}
+      <span className="tabular font-semibold text-ink">{formatRate(rate.usd_toman)}</span> تومان
       {rate.stale ? <span className="text-ink-faint">(نرخ دستی)</span> : null}
     </span>
   );

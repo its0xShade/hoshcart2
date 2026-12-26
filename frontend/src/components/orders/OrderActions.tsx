@@ -62,9 +62,9 @@ export function OrderActions({ order, user }: { order: Order; user: User }) {
 
   if (order.status === "pending_payment") {
     return (
-      <div className="glass-strong rounded-[24px] p-5 sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">تکمیل پرداخت</h2>
-        <p className="mt-2 text-[13px] leading-7 text-ink-muted">
+      <div className="surface rounded-[28px] p-5 sm:p-6">
+        <h2 className="text-base font-bold text-ink">تکمیل پرداخت</h2>
+        <p className="mt-2 text-sm leading-7 text-ink-muted">
           اکانت انتخابی شما تا ۱۵ دقیقه رزرو شده است. پس از پرداخت، اکانت بلافاصله تحویل داده می‌شود.
         </p>
         <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
@@ -79,7 +79,7 @@ export function OrderActions({ order, user }: { order: Order; user: User }) {
             لغو سفارش
           </Button>
         </div>
-        <p className="mt-4 flex items-center gap-1.5 text-[11px] text-ink-faint">
+        <p className="mt-4 flex items-center gap-1.5 text-xs text-ink-faint">
           <RefreshCw className="size-3.5" aria-hidden />
           این صفحه وضعیت پرداخت را به‌صورت خودکار بررسی می‌کند.
         </p>
@@ -90,9 +90,9 @@ export function OrderActions({ order, user }: { order: Order; user: User }) {
   if (order.status === "delivered") {
     const walletOk = user.wallet_balance >= order.amount_irr;
     return (
-      <div className="glass-strong rounded-[24px] p-5 sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">تمدید اشتراک</h2>
-        <p className="mt-2 text-[13px] leading-7 text-ink-muted">
+      <div className="surface rounded-[28px] p-5 sm:p-6">
+        <h2 className="text-base font-bold text-ink">تمدید اشتراک</h2>
+        <p className="mt-2 text-sm leading-7 text-ink-muted">
           با تمدید، مهلت گارانتی همین اکانت به میزان دوره پلن افزایش می‌یابد و نیازی به دریافت اکانت جدید نیست.
         </p>
         <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
@@ -110,9 +110,9 @@ export function OrderActions({ order, user }: { order: Order; user: User }) {
           </Button>
         </div>
         {!walletOk ? (
-          <p className="mt-3 text-[11px] text-amber">موجودی کیف پول برای تمدید کافی نیست؛ از درگاه یا کریپتو استفاده کنید.</p>
+          <p className="mt-3 text-xs text-amber">موجودی کیف پول برای تمدید کافی نیست؛ از درگاه یا کریپتو استفاده کنید.</p>
         ) : null}
-        <p className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-[11.5px] leading-6 text-ink-faint">
+        <p className="mt-4 flex items-start gap-2 border-t border-[var(--separator)] pt-4 text-xs leading-6 text-ink-faint">
           <Bell className="mt-0.5 size-3.5 shrink-0 text-ice" aria-hidden />
           یادآوری تمدید ۳ روز قبل از انقضا به ایمیل و تلگرام شما ارسال می‌شود.
         </p>

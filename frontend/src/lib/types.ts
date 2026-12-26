@@ -173,6 +173,7 @@ export type Post = {
   author_name: string;
   status: string;
   published_at: string | null;
+  updated_at?: string | null;
   reading_minutes: number;
   views: number;
   seo_title: string | null;

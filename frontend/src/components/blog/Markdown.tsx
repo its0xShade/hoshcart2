@@ -23,7 +23,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const key = `${keyPrefix}-i${index++}`;
     if (token.startsWith("**")) {
       nodes.push(
-        <strong key={key} className="font-semibold text-ink">
+        <strong key={key} className="font-bold text-ink">
           {renderInline(token.slice(2, -2), key)}
         </strong>,
       );
@@ -31,7 +31,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="ltr-isolate rounded-md border border-line bg-[var(--code-bg)] px-1.5 py-0.5 font-mono text-[0.85em] text-ink"
+          className="ltr-isolate rounded-[6px] bg-[var(--code-bg)] px-1.5 py-0.5 font-mono text-[0.85em] text-ink"
         >
           {token.slice(1, -1)}
         </code>,
@@ -110,6 +110,7 @@ export function Markdown({ content }: { content: string }) {
   const blocks: ReactNode[] = [];
   let i = 0;
   let key = 0;
+  let sectionIdx = 0;
 
   while (i < lines.length) {
     const line = lines[i];
@@ -131,7 +132,7 @@ export function Markdown({ content }: { content: string }) {
       blocks.push(
         <pre
           key={key++}
-          className="ltr-isolate my-6 overflow-x-auto rounded-2xl border border-line bg-[var(--code-bg)] p-4 text-left font-mono text-[12.5px] leading-6 text-ink"
+          className="ltr-isolate my-6 overflow-x-auto rounded-[18px] bg-[var(--code-bg)] p-4 text-left font-mono text-[13px] leading-6 text-ink"
         >
           <code>{code.join("\n")}</code>
         </pre>,
@@ -145,20 +146,22 @@ export function Markdown({ content }: { content: string }) {
       const text = heading[2].trim();
       const k = key++;
       if (level <= 2) {
+        const id = level === 2 ? `section-${sectionIdx++}` : undefined;
         blocks.push(
-          <h2 key={k} className="mt-10 mb-3 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+          <h2 key={k} id={id} className="mt-12 mb-4 scroll-mt-28 text-[length:var(--text-section)] font-bold text-ink">
             {renderInline(text, `h${k}`)}
           </h2>,
         );
       } else if (level === 3) {
+        const id = `section-${sectionIdx++}`;
         blocks.push(
-          <h3 key={k} className="mt-8 mb-2 text-lg font-semibold text-ink">
+          <h3 key={k} id={id} className="mt-8 mb-3 scroll-mt-28 text-[length:var(--text-title)] font-bold text-ink">
             {renderInline(text, `h${k}`)}
           </h3>,
         );
       } else {
         blocks.push(
-          <h4 key={k} className="mt-6 mb-2 text-base font-semibold text-ink">
+          <h4 key={k} className="mt-6 mb-2 text-lg font-bold text-ink">
             {renderInline(text, `h${k}`)}
           </h4>,
         );
@@ -168,7 +171,7 @@ export function Markdown({ content }: { content: string }) {
     }
 
     if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
-      blocks.push(<hr key={key++} className="my-8 border-line" />);
+      blocks.push(<hr key={key++} className="my-8 border-[var(--separator)]" />);
       i++;
       continue;
     }
@@ -183,7 +186,7 @@ export function Markdown({ content }: { content: string }) {
       blocks.push(
         <blockquote
           key={k}
-          className="my-6 rounded-2xl border-s-2 border-ice/60 bg-ice/5 px-4 py-3 text-[14px] leading-8 text-ink-muted"
+          className="my-6 rounded-[18px] border-s-4 border-ice bg-[var(--surface-2)] px-5 py-4 text-[15px] leading-9 text-ink-muted"
         >
           {renderInline(quote.join(" "), `q${k}`)}
         </blockquote>,
@@ -201,9 +204,9 @@ export function Markdown({ content }: { content: string }) {
       }
       const k = key++;
       blocks.push(
-        <div key={k} className="my-6 overflow-x-auto rounded-2xl border border-line">
-          <table className="w-full min-w-[420px] text-right text-[13px]">
-            <thead className="border-b border-line bg-surface-soft text-[12px] text-ink-muted">
+        <div key={k} className="glass my-6 overflow-x-auto rounded-[20px]">
+          <table className="w-full min-w-[420px] text-right text-[15px]">
+            <thead className="border-b border-[var(--separator)] bg-[var(--surface-2)] text-sm text-ink-muted">
               <tr>
                 {header.map((cell, ci) => (
                   <th key={ci} className="px-4 py-3 font-medium">
@@ -212,9 +215,9 @@ export function Markdown({ content }: { content: string }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-[var(--separator)]">
               {rows.map((row, ri) => (
-                <tr key={ri} className="transition-colors hover:bg-surface-soft">
+                <tr key={ri} className="transition-colors hover:bg-[var(--surface-2)]">
                   {row.map((cell, ci) => (
                     <td key={ci} className="px-4 py-3 leading-7 text-ink">
                       {renderInline(cell, `td${k}-${ri}-${ci}`)}
@@ -239,16 +242,16 @@ export function Markdown({ content }: { content: string }) {
       const isTask = items.some((item) => /^\[[ xX]\]\s+/.test(item));
       if (isTask) {
         blocks.push(
-          <ul key={k} className="my-5 space-y-2.5">
+          <ul key={k} className="my-5 space-y-3">
             {items.map((item, idx) => {
               const task = /^\[([ xX])\]\s+(.*)$/.exec(item);
               const checked = task ? task[1].toLowerCase() === "x" : false;
               return (
-                <li key={idx} className="flex items-start gap-2.5 text-[14px] leading-8 text-ink-muted">
+                <li key={idx} className="flex items-start gap-3 text-[15px] leading-8 text-ink-muted">
                   <span
                     aria-hidden
-                    className={`mt-1.5 grid size-4 shrink-0 place-items-center rounded-md border ${
-                      checked ? "border-mint/50 bg-mint/15 text-mint" : "border-line-strong bg-surface-soft"
+                    className={`mt-1.5 grid size-4 shrink-0 place-items-center rounded-[6px] border ${
+                      checked ? "border-mint/50 bg-mint/15 text-mint" : "border-[var(--separator-strong)] bg-[var(--surface-2)]"
                     }`}
                   >
                     {checked ? <Check className="size-3" strokeWidth={3} /> : null}
@@ -261,7 +264,7 @@ export function Markdown({ content }: { content: string }) {
         );
       } else {
         blocks.push(
-          <ul key={k} className="my-5 list-disc space-y-2 ps-5 text-[14px] leading-8 text-ink-muted marker:text-ice">
+          <ul key={k} className="my-5 list-disc space-y-2 ps-5 text-[15px] leading-8 text-ink-muted marker:text-ice">
             {items.map((item, idx) => (
               <li key={idx}>{renderInline(item, `u${k}-${idx}`)}</li>
             ))}
@@ -281,7 +284,7 @@ export function Markdown({ content }: { content: string }) {
       blocks.push(
         <ol
           key={k}
-          className="my-5 list-decimal space-y-2 ps-5 text-[14px] leading-8 text-ink-muted marker:font-semibold marker:text-ice"
+          className="my-5 list-decimal space-y-2 ps-5 text-[15px] leading-8 text-ink-muted marker:font-semibold marker:text-ice"
         >
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item, `o${k}-${idx}`)}</li>
@@ -299,7 +302,7 @@ export function Markdown({ content }: { content: string }) {
     if (paragraph.length > 0) {
       const k = key++;
       blocks.push(
-        <p key={k} className="my-4 text-[14.5px] leading-9 text-ink-muted">
+        <p key={k} className="my-5 text-[15px] leading-9 text-ink-muted">
           {renderInline(paragraph.join(" "), `p${k}`)}
         </p>,
       );

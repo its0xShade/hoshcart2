@@ -29,9 +29,11 @@ export function StarRating({
         ))}
       </span>
       {showValue ? (
-        <span className="tabular text-[12px] font-medium text-ink">
+        <span className="tabular text-[13px] font-semibold text-ink">
           {faDigits(value.toFixed(1))}
-          {typeof count === "number" ? <span className="font-normal text-ink-faint"> ({faDigits(count)} نظر)</span> : null}
+          {typeof count === "number" ? (
+            <span className="font-normal text-ink-faint"> ({faDigits(count)} نظر)</span>
+          ) : null}
         </span>
       ) : null}
     </span>

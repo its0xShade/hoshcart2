@@ -1,24 +1,48 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, LockKeyhole, Mail, Send, User as UserIcon } from "lucide-react";
-import { useState } from "react";
+import { Check, Eye, EyeOff, LockKeyhole, Mail, Send, ShieldCheck, User as UserIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 
-export function AuthForm({ next, referral }: { next: string; referral?: string }) {
+function getPasswordStrength(value: string) {
+  let score = 0;
+  if (value.length >= 8) score += 1;
+  if (/[A-Z]/.test(value) || /[a-z]/.test(value)) score += 1;
+  if (/\d/.test(value)) score += 1;
+  if (/[^A-Za-z0-9]/.test(value) || value.length >= 12) score += 1;
+  if (score <= 1) return { score: 1, label: "ضعیف", color: "bg-rose" };
+  if (score === 2) return { score: 2, label: "متوسط", color: "bg-amber" };
+  if (score === 3) return { score: 3, label: "خوب", color: "bg-ice" };
+  return { score: 4, label: "قوی", color: "bg-mint" };
+}
+
+export function AuthForm({
+  next,
+  referral,
+  initialMode = "login",
+}: {
+  next: string;
+  referral?: string;
+  initialMode?: "login" | "register";
+}) {
   const router = useRouter();
   const { toast } = useToast();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
+
+  const strength = useMemo(() => getPasswordStrength(password), [password]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -28,8 +52,13 @@ export function AuthForm({ next, referral }: { next: string; referral?: string }
       const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
       const body =
         mode === "login"
-          ? { email, password }
-          : { email, password, first_name: firstName || undefined, referral_code: referral || undefined };
+          ? { email: email.trim(), password }
+          : {
+              email: email.trim(),
+              password,
+              first_name: firstName.trim() || undefined,
+              referral_code: referral || undefined,
+            };
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -40,7 +69,7 @@ export function AuthForm({ next, referral }: { next: string; referral?: string }
         setError(typeof data.detail === "string" ? data.detail : "عملیات ناموفق بود");
         return;
       }
-      toast(mode === "login" ? "خوش آمدید!" : "حساب شما ساخته شد", "success");
+      toast(mode === "login" ? "خوش آمدید!" : "حساب شما با موفقیت ساخته شد", "success");
       router.push(next);
       router.refresh();
     } catch {
@@ -51,96 +80,165 @@ export function AuthForm({ next, referral }: { next: string; referral?: string }
   }
 
   return (
-    <div className="glass-strong w-full max-w-md rounded-[28px] p-6 sm:p-8">
-      <div className="mb-6 grid grid-cols-2 rounded-2xl border border-line bg-surface-soft p-1">
-        {(["login", "register"] as const).map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => {
-              setMode(item);
-              setError(null);
-            }}
-            className={`h-10 cursor-pointer rounded-xl text-[13px] font-medium transition-all duration-200 ${
-              mode === item ? "bg-surface-soft text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            {item === "login" ? "ورود" : "ثبت‌نام"}
-          </button>
-        ))}
+    <div className="glass-strong rim w-full max-w-[460px] rounded-[34px] p-6 sm:p-8">
+      <div
+        className="relative grid grid-cols-2 rounded-full bg-[var(--surface-2)] p-1"
+        role="tablist"
+        aria-label="ورود یا ثبت‌نام"
+      >
+        {(["login", "register"] as const).map((item) => {
+          const active = mode === item;
+          return (
+            <button
+              key={item}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setMode(item);
+                setError(null);
+              }}
+              className={`relative z-10 h-11 rounded-full text-sm transition-colors ${
+                active ? "font-bold text-ink" : "font-medium text-ink-muted hover:text-ink"
+              }`}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="auth-tab-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 -z-10 rounded-full bg-[var(--card-bg)] shadow-[0_2px_10px_rgba(0,0,0,0.1)]"
+                />
+              ) : null}
+              {item === "login" ? "ورود" : "ثبت‌نام"}
+            </button>
+          );
+        })}
       </div>
 
-      <h1 className="text-xl font-bold text-ink">{mode === "login" ? "ورود به حساب" : "ساخت حساب جدید"}</h1>
-      <p className="mt-1.5 text-[13px] text-ink-muted">
-        {mode === "login" ? "برای مشاهده سفارش‌ها و دریافت کد ورود وارد شوید." : "در چند ثانیه ثبت‌نام کنید و خرید را شروع کنید."}
-      </p>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={mode}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <h1 className="mt-6 text-[length:var(--text-title)] font-extrabold text-ink">
+            {mode === "login" ? "ورود به حساب هوش کارت" : "ساخت حساب رایگان"}
+          </h1>
+          <p className="mt-1.5 text-[15px] leading-7 text-ink-muted">
+            {mode === "login"
+              ? "برای مدیریت سفارش‌ها، کیف پول و دریافت کد ورود وارد شوید."
+              : "در کمتر از ۳۰ ثانیه ثبت‌نام کنید و خرید آنی را شروع کنید."}
+          </p>
+        </motion.div>
+      </AnimatePresence>
+
+      {referral && mode === "register" ? (
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-mint/14 px-3.5 py-1.5 text-xs font-bold text-mint">
+          <Check className="size-3.5" aria-hidden />
+          کد دعوت اعمال شد: <span className="ltr-isolate font-mono">{referral}</span>
+        </div>
+      ) : null}
 
       <form onSubmit={submit} className="mt-6 space-y-4">
         {mode === "register" ? (
-          <div className="relative">
-            <UserIcon className="pointer-events-none absolute right-3.5 top-[42px] size-4 text-ink-faint" aria-hidden />
-            <Input
-              label="نام (اختیاری)"
-              name="first_name"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              placeholder="مثلاً سارا"
-              autoComplete="given-name"
-              className="pr-10"
-            />
-          </div>
+          <Input
+            label="نام (اختیاری)"
+            name="first_name"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            placeholder="مثلاً سارا"
+            autoComplete="given-name"
+            startIcon={<UserIcon className="size-[18px]" />}
+          />
         ) : null}
-        <div className="relative">
-          <Mail className="pointer-events-none absolute right-3.5 top-[42px] size-4 text-ink-faint" aria-hidden />
-          <Input
-            label="ایمیل"
-            name="email"
-            type="email"
-            required
-            dir="ltr"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            autoComplete="email"
-            className="pr-10 text-left"
-          />
-        </div>
-        <div className="relative">
-          <LockKeyhole className="pointer-events-none absolute right-3.5 top-[42px] size-4 text-ink-faint" aria-hidden />
-          <Input
-            label="رمز عبور"
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            dir="ltr"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="حداقل ۸ کاراکتر"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            className="pr-10 text-left"
-          />
+
+        <Input
+          label="ایمیل"
+          name="email"
+          type="email"
+          required
+          dir="ltr"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+          autoComplete="email"
+          className="text-left"
+          startIcon={<Mail className="size-[18px]" />}
+          style={{ paddingLeft: 46 }}
+        />
+
+        <div className="space-y-2">
+          <label htmlFor="auth-password" className="block text-sm font-medium text-ink-muted">
+            رمز عبور
+          </label>
+          <div className="relative">
+            <span
+              className="pointer-events-none absolute top-1/2 start-4 flex -translate-y-1/2 items-center text-ink-faint"
+              aria-hidden
+            >
+              <LockKeyhole className="size-[18px]" />
+            </span>
+            <input
+              id="auth-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={8}
+              dir="ltr"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="حداقل ۸ کاراکتر"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              className="field text-left"
+              style={{ paddingLeft: 46, paddingRight: 46 }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "مخفی کردن رمز عبور" : "نمایش رمز عبور"}
+              className="press absolute top-1/2 end-2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-faint transition-colors hover:bg-[var(--surface-2)] hover:text-ink"
+            >
+              {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+            </button>
+          </div>
+
+          {mode === "register" && password.length > 0 ? (
+            <div className="flex items-center gap-2 pt-1">
+              <div className="flex flex-1 gap-1">
+                {[1, 2, 3, 4].map((step) => (
+                  <span
+                    key={step}
+                    className={`h-1.5 flex-1 rounded-full transition-colors ${
+                      step <= strength.score ? strength.color : "bg-[var(--surface-2)]"
+                    }`}
+                  />
+                ))}
+              </div>
+              <span className="text-[11px] font-semibold text-ink-muted">قدرت: {strength.label}</span>
+            </div>
+          ) : null}
         </div>
 
         {error ? (
-          <p className="rounded-xl border border-rose/25 bg-rose/10 px-3.5 py-2.5 text-[13px] text-rose" role="alert">
+          <p className="rounded-[14px] bg-rose/10 px-4 py-3 text-sm text-rose" role="alert">
             {error}
           </p>
         ) : null}
 
         <Button type="submit" loading={loading} size="lg" className="w-full">
-          {mode === "login" ? "ورود" : "ثبت‌نام و ادامه"}
-          <ArrowLeft className="size-4" aria-hidden />
+          {mode === "login" ? "ورود به حساب" : "ثبت‌نام و ادامه خرید"}
         </Button>
       </form>
 
       {botUsername ? (
-        <div className="mt-5 border-t border-line pt-5">
+        <div className="mt-5 border-t border-[var(--separator)] pt-5">
           <a
             href={`https://t.me/${botUsername}`}
             target="_blank"
             rel="noreferrer"
-            className="glass flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[14px] text-sm text-ink transition-colors hover:border-ice/40"
+            className="glass press flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold text-ink transition-colors hover:bg-[var(--glass-bg-strong)]"
           >
             <Send className="size-4 text-ice" aria-hidden />
             ورود سریع از طریق ربات تلگرام
@@ -148,8 +246,21 @@ export function AuthForm({ next, referral }: { next: string; referral?: string }
         </div>
       ) : null}
 
-      <p className="mt-5 text-center text-[12px] text-ink-faint">
-        با ورود، <Link href="/#faq" className="cursor-pointer text-ink-muted hover:text-ink">قوانین استفاده</Link> را می‌پذیرید.
+      <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-ink-faint">
+        <ShieldCheck className="size-3.5 text-mint" aria-hidden />
+        اطلاعات حساب شما کاملاً محرمانه و امن نگهداری می‌شود.
+      </p>
+
+      <p className="mt-3 text-center text-xs leading-6 text-ink-faint">
+        با ادامه،{" "}
+        <Link href="/terms" className="text-ink-muted underline decoration-[var(--separator-strong)] underline-offset-4 hover:text-ink">
+          قوانین استفاده
+        </Link>{" "}
+        و{" "}
+        <Link href="/privacy" className="text-ink-muted underline decoration-[var(--separator-strong)] underline-offset-4 hover:text-ink">
+          حریم خصوصی
+        </Link>{" "}
+        را می‌پذیرید.
       </p>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Info, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -15,9 +14,9 @@ export function useToast() {
 }
 
 const icons: Record<Tone, ReactNode> = {
-  success: <CheckCircle2 className="size-4 text-mint" aria-hidden />,
-  error: <XCircle className="size-4 text-rose" aria-hidden />,
-  info: <Info className="size-4 text-ice" aria-hidden />,
+  success: <CheckCircle2 className="size-4 shrink-0 text-mint" aria-hidden />,
+  error: <XCircle className="size-4 shrink-0 text-rose" aria-hidden />,
+  info: <Info className="size-4 shrink-0 text-ice" aria-hidden />,
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -34,22 +33,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[100] flex flex-col items-center gap-2 px-4" aria-live="polite">
-        <AnimatePresence>
-          {items.map((item) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 16, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.97 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="glass-strong pointer-events-auto flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm text-ink shadow-2xl"
-            >
-              {icons[item.tone]}
-              <span>{item.message}</span>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+      <div
+        className="pointer-events-none fixed inset-x-0 top-4 z-[700] flex flex-col items-center gap-2 px-4 sm:top-auto sm:bottom-8"
+        aria-live="polite"
+        role="status"
+      >
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className="sheet-up glass-strong pointer-events-auto flex max-w-[92vw] items-center gap-2.5 rounded-full px-4 py-3 text-sm font-medium text-ink"
+          >
+            {icons[item.tone]}
+            <span>{item.message}</span>
+          </div>
+        ))}
       </div>
     </ToastContext.Provider>
   );
