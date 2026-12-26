@@ -6,60 +6,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.models import Product
-from app.schemas.schemas import PlanOut, ProductOut
-from app.services import inventory
+from app.schemas.schemas import LandingOut, ProductOut
+from app.services import blog as blog_service
+from app.services.catalog import serialize_products
+from app.services.compare import build_landing
 
 router = APIRouter(prefix="/products", tags=["catalog"])
 
 
-async def _serialize(session: AsyncSession, products: list[Product]) -> list[ProductOut]:
-    plan_ids = [plan.id for product in products for plan in product.plans]
-    counts = await inventory.available_counts(session, plan_ids)
-    result: list[ProductOut] = []
-    for product in products:
-        plans = [
-            PlanOut(
-                id=plan.id,
-                name=plan.name,
-                duration_days=plan.duration_days,
-                price_irr=plan.price_irr,
-                price_usdt=plan.price_usdt,
-                compare_at_price_irr=plan.compare_at_price_irr,
-                is_active=plan.is_active,
-                stock=counts.get(plan.id, 0),
-            )
-            for plan in product.plans
-            if plan.is_active
-        ]
-        active_plans = [p for p in plans if p.stock > 0] or plans
-        result.append(
-            ProductOut(
-                id=product.id,
-                slug=product.slug,
-                name=product.name,
-                brand=product.brand,
-                tagline=product.tagline,
-                description=product.description,
-                features=list(product.features or []),
-                accent=product.accent,
-                sort_order=product.sort_order,
-                is_active=product.is_active,
-                plans=plans,
-                stock=sum(p.stock for p in plans),
-                min_price_irr=min((p.price_irr for p in active_plans), default=0),
+async def _active_products(session: AsyncSession) -> list[Product]:
+    return list(
+        (
+            await session.execute(
+                select(Product).where(Product.is_active.is_(True)).order_by(Product.sort_order, Product.created_at)
             )
         )
-    return result
+        .scalars()
+        .all()
+    )
 
 
 @router.get("", response_model=list[ProductOut])
 async def list_products(session: AsyncSession = Depends(get_session)) -> list[ProductOut]:
-    products = (
-        await session.execute(
-            select(Product).where(Product.is_active.is_(True)).order_by(Product.sort_order, Product.created_at)
-        )
-    ).scalars().all()
-    return await _serialize(session, list(products))
+    return await serialize_products(session, await _active_products(session))
 
 
 @router.get("/{slug}", response_model=ProductOut)
@@ -67,4 +36,15 @@ async def get_product(slug: str, session: AsyncSession = Depends(get_session)) -
     product = await session.scalar(select(Product).where(Product.slug == slug, Product.is_active.is_(True)))
     if product is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="محصول پیدا نشد")
-    return (await _serialize(session, [product]))[0]
+    return (await serialize_products(session, [product]))[0]
+
+
+@router.get("/{slug}/landing", response_model=LandingOut)
+async def get_product_landing(slug: str, session: AsyncSession = Depends(get_session)) -> LandingOut:
+    products = await _active_products(session)
+    products_out = await serialize_products(session, products)
+    product_out = next((p for p in products_out if p.slug == slug), None)
+    if product_out is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="محصول پیدا نشد")
+    posts, _ = await blog_service.list_posts(session, limit=50)
+    return build_landing(product_out, products_out, posts)

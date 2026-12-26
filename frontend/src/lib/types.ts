@@ -200,3 +200,42 @@ export type CategoryInput = {
   description: string;
   sort_order?: number;
 };
+
+export type ProductBrief = {
+  slug: string;
+  name: string;
+  brand: string;
+  accent: string;
+  min_price_irr: number;
+  stock: number;
+};
+
+export type CompareSummary = {
+  slug: string;
+  title: string;
+  description: string;
+  a: ProductBrief;
+  b: ProductBrief;
+};
+
+export type CompareRow = { label: string; a: string; b: string };
+
+export type Faq = { question: string; answer: string };
+
+export type CompareDetail = {
+  slug: string;
+  title: string;
+  description: string;
+  a: Product;
+  b: Product;
+  rows: CompareRow[];
+  verdict: string;
+  faqs: Faq[];
+};
+
+export type Landing = {
+  product: Product;
+  faqs: Faq[];
+  comparisons: CompareSummary[];
+  posts: Post[];
+};

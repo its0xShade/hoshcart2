@@ -333,3 +333,50 @@ class CategoryIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     description: str = ""
     sort_order: int = 0
+
+
+# ── Compare & SEO landing ─────────────────────────────────────────────
+class ProductBriefOut(BaseModel):
+    slug: str
+    name: str
+    brand: str
+    accent: str
+    min_price_irr: int
+    stock: int
+
+
+class CompareSummaryOut(BaseModel):
+    slug: str
+    title: str
+    description: str
+    a: ProductBriefOut
+    b: ProductBriefOut
+
+
+class CompareRowOut(BaseModel):
+    label: str
+    a: str
+    b: str
+
+
+class FaqOut(BaseModel):
+    question: str
+    answer: str
+
+
+class CompareDetailOut(BaseModel):
+    slug: str
+    title: str
+    description: str
+    a: ProductOut
+    b: ProductOut
+    rows: list[CompareRowOut]
+    verdict: str
+    faqs: list[FaqOut]
+
+
+class LandingOut(BaseModel):
+    product: ProductOut
+    faqs: list[FaqOut]
+    comparisons: list[CompareSummaryOut]
+    posts: list[PostOut]

@@ -36,6 +36,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/compare" className="cursor-pointer transition-colors hover:text-ink">
+                  مقایسه اکانت‌ها
+                </Link>
+              </li>
+              <li>
                 <Link href="/blog" className="cursor-pointer transition-colors hover:text-ink">
                   وبلاگ هوش کارت
                 </Link>

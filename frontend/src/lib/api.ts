@@ -1,8 +1,11 @@
 import type {
   AdminStats,
   CategoryInput,
+  CompareDetail,
+  CompareSummary,
   Credentials,
   InventoryItem,
+  Landing,
   Order,
   OrderCreated,
   Otp,
@@ -125,4 +128,7 @@ export const api = {
   adminCategories: () => apiFetch<PostCategory[]>("/admin/categories"),
   adminCreateCategory: (payload: CategoryInput) =>
     apiFetch<PostCategory>("/admin/categories", { method: "POST", body: JSON.stringify(payload) }),
+  compares: () => apiFetch<CompareSummary[]>("/compare"),
+  compare: (slug: string) => apiFetch<CompareDetail>(`/compare/${slug}`),
+  productLanding: (slug: string) => apiFetch<Landing>(`/products/${slug}/landing`),
 };

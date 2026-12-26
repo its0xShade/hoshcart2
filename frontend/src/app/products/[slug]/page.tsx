@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, ChevronLeft, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, Scale, ShieldCheck, Sparkles } from "lucide-react";
 
 import { PlanPicker } from "@/components/products/PlanPicker";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { serverFetch } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { faDigits } from "@/lib/format";
-import type { Product } from "@/lib/types";
+import type { CompareSummary, Product } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +23,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const [product, user] = await Promise.all([serverFetch<Product>(`/products/${slug}`), getCurrentUser()]);
+  const [product, user, compares] = await Promise.all([
+    serverFetch<Product>(`/products/${slug}`),
+    getCurrentUser(),
+    serverFetch<CompareSummary[]>("/compare"),
+  ]);
   if (!product) notFound();
+  const productCompares = (compares ?? []).filter((item) => item.a.slug === product.slug || item.b.slug === product.slug);
 
   const accent = product.accent || "#7DD3FC";
   const initial = (product.brand || product.name).trim().slice(0, 1).toUpperCase();
@@ -107,6 +112,41 @@ export default async function ProductPage({ params }: Props) {
               </div>
             </div>
           </div>
+
+          {productCompares.length > 0 ? (
+            <div className="glass mt-4 rounded-[24px] p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <Scale className="size-4 text-ice" aria-hidden />
+                  مقایسه {product.name} با سایر اکانت‌ها
+                </h2>
+                <Link
+                  href={`/buy/${product.slug}`}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-ice transition-colors hover:text-ice-strong"
+                >
+                  راهنمای کامل خرید
+                  <ArrowLeft className="size-3.5" aria-hidden />
+                </Link>
+              </div>
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                {productCompares.map((item) => {
+                  const other = item.a.slug === product.slug ? item.b : item.a;
+                  return (
+                    <Link
+                      key={item.slug}
+                      href={`/compare/${item.slug}`}
+                      className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-surface-soft px-3.5 py-3 text-[13px] text-ink transition-colors hover:border-ice/30"
+                    >
+                      <span>
+                        {product.name} یا {other.name}؟
+                      </span>
+                      <ArrowLeft className="size-3.5 shrink-0 text-ice transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <div className="lg:sticky lg:top-24 lg:self-start">
