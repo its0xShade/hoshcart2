@@ -1,0 +1,202 @@
+export type User = {
+  id: string;
+  email: string | null;
+  telegram_id: number | null;
+  telegram_username: string | null;
+  first_name: string | null;
+  wallet_balance: number;
+  referral_code: string;
+  is_admin: boolean;
+  created_at: string;
+};
+
+export type Plan = {
+  id: string;
+  name: string;
+  duration_days: number;
+  price_irr: number;
+  price_usdt: string;
+  compare_at_price_irr: number | null;
+  is_active: boolean;
+  stock: number;
+};
+
+export type Product = {
+  id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  tagline: string;
+  description: string;
+  features: string[];
+  accent: string;
+  sort_order: number;
+  is_active: boolean;
+  plans: Plan[];
+  stock: number;
+  min_price_irr: number;
+};
+
+export type Payment = {
+  id: string;
+  gateway: string;
+  kind: string;
+  amount: number;
+  currency: string;
+  status: string;
+  payment_url: string | null;
+  created_at: string;
+};
+
+export type Order = {
+  id: string;
+  status: string;
+  payment_method: string;
+  currency: string;
+  amount_irr: number;
+  amount_usdt: string;
+  plan_id: string;
+  created_at: string;
+  paid_at: string | null;
+  delivered_at: string | null;
+  expires_at: string | null;
+  renewal_of_order_id: string | null;
+  product_name: string;
+  product_slug: string;
+  plan_name: string;
+  duration_days: number;
+  payments: Payment[];
+};
+
+export type OrderCreated = { order: Order; payment: Payment | null };
+
+export type Credentials = {
+  email: string;
+  password: string;
+  notes: string | null;
+  warranty_until: string | null;
+};
+
+export type Otp = {
+  code: string;
+  source: "totp" | "email";
+  seconds_remaining: number;
+  expires_at: string | null;
+};
+
+export type WalletTransaction = {
+  id: string;
+  amount: number;
+  kind: string;
+  reference: string | null;
+  description: string;
+  created_at: string;
+};
+
+export type Wallet = { balance: number; transactions: WalletTransaction[] };
+
+export type Referral = {
+  code: string;
+  link: string;
+  invited_count: number;
+  total_reward_irr: number;
+  rewards: { id: string; amount_irr: number; status: string; created_at: string }[];
+};
+
+export type SupportMessage = {
+  id: string;
+  role: string;
+  content: string;
+  created_at: string;
+};
+
+export type SupportTicket = {
+  id: string;
+  subject: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminStats = {
+  revenue_irr: number;
+  revenue_today_irr: number;
+  orders_total: number;
+  orders_today: number;
+  orders_paid: number;
+  users_total: number;
+  stock_available: number;
+  pending_replacements: number;
+  revenue_by_day: { date: string; revenue_irr: number; orders: number }[];
+};
+
+export type InventoryItem = {
+  id: string;
+  plan_id: string;
+  status: string;
+  reserved_until: string | null;
+  order_id: string | null;
+  warranty_until: string | null;
+  created_at: string;
+  sold_at: string | null;
+};
+
+export type Replacement = {
+  id: string;
+  order_id: string;
+  user_id: string;
+  reason: string;
+  status: string;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type PostCategory = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  post_count?: number;
+};
+
+export type Post = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  cover_url: string | null;
+  tags: string[];
+  author_name: string;
+  status: string;
+  published_at: string | null;
+  reading_minutes: number;
+  views: number;
+  seo_title: string | null;
+  seo_description: string | null;
+  category: PostCategory | null;
+};
+
+export type PostDetail = Post & { content_md: string };
+
+export type PostList = { items: Post[]; total: number };
+
+export type PostInput = {
+  slug?: string | null;
+  title: string;
+  excerpt: string;
+  content_md: string;
+  cover_url?: string | null;
+  category_id?: string | null;
+  tags: string[];
+  author_name: string;
+  status: "draft" | "published";
+  seo_title?: string | null;
+  seo_description?: string | null;
+};
+
+export type CategoryInput = {
+  slug: string;
+  name: string;
+  description: string;
+  sort_order?: number;
+};

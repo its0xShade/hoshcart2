@@ -1,0 +1,335 @@
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class ORMModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ── Auth ──────────────────────────────────────────────────────────────
+class RegisterIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    first_name: str | None = Field(default=None, max_length=120)
+    referral_code: str | None = Field(default=None, max_length=16)
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class TelegramLoginIn(BaseModel):
+    id: int
+    first_name: str | None = None
+    last_name: str | None = None
+    username: str | None = None
+    photo_url: str | None = None
+    auth_date: int
+    hash: str
+    referral_code: str | None = None
+
+
+class TelegramMiniAppIn(BaseModel):
+    init_data: str
+    referral_code: str | None = None
+
+
+class TelegramBotAuthIn(BaseModel):
+    telegram_id: int
+    username: str | None = None
+    first_name: str | None = None
+    referral_code: str | None = None
+
+
+class LinkTelegramIn(BaseModel):
+    id: int
+    first_name: str | None = None
+    username: str | None = None
+    auth_date: int
+    hash: str
+
+
+class UserOut(ORMModel):
+    id: str
+    email: str | None
+    telegram_id: int | None
+    telegram_username: str | None
+    first_name: str | None
+    wallet_balance: int
+    referral_code: str
+    is_admin: bool
+    created_at: datetime
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+# ── Catalog ───────────────────────────────────────────────────────────
+class PlanOut(ORMModel):
+    id: str
+    name: str
+    duration_days: int
+    price_irr: int
+    price_usdt: Decimal
+    compare_at_price_irr: int | None
+    is_active: bool
+    stock: int = 0
+
+
+class ProductOut(ORMModel):
+    id: str
+    slug: str
+    name: str
+    brand: str
+    tagline: str
+    description: str
+    features: list[str]
+    accent: str
+    sort_order: int
+    is_active: bool
+    plans: list[PlanOut] = []
+    stock: int = 0
+    min_price_irr: int = 0
+
+
+# ── Orders ────────────────────────────────────────────────────────────
+PaymentMethod = Literal["rial", "crypto", "wallet"]
+
+
+class OrderCreateIn(BaseModel):
+    plan_id: str
+    payment_method: PaymentMethod = "rial"
+    renewal_of_order_id: str | None = None
+
+
+class PaymentOut(ORMModel):
+    id: str
+    gateway: str
+    kind: str
+    amount: int
+    currency: str
+    status: str
+    payment_url: str | None
+    created_at: datetime
+
+
+class OrderOut(ORMModel):
+    id: str
+    status: str
+    payment_method: str
+    currency: str
+    amount_irr: int
+    amount_usdt: Decimal
+    plan_id: str
+    created_at: datetime
+    paid_at: datetime | None
+    delivered_at: datetime | None
+    expires_at: datetime | None
+    renewal_of_order_id: str | None
+    product_name: str = ""
+    product_slug: str = ""
+    plan_name: str = ""
+    duration_days: int = 0
+    payments: list[PaymentOut] = []
+
+
+class OrderCreatedOut(BaseModel):
+    order: OrderOut
+    payment: PaymentOut | None = None
+
+
+class CredentialsOut(BaseModel):
+    email: str
+    password: str
+    notes: str | None = None
+    warranty_until: datetime | None = None
+
+
+class OtpOut(BaseModel):
+    code: str
+    source: Literal["totp", "email"]
+    seconds_remaining: int
+    expires_at: datetime | None = None
+
+
+# ── Wallet / Referral ─────────────────────────────────────────────────
+class WalletTransactionOut(ORMModel):
+    id: str
+    amount: int
+    kind: str
+    reference: str | None
+    description: str
+    created_at: datetime
+
+
+class WalletOut(BaseModel):
+    balance: int
+    transactions: list[WalletTransactionOut]
+
+
+class TopupIn(BaseModel):
+    amount_irr: int = Field(ge=10_000, le=100_000_000)
+    gateway: Literal["rial", "crypto"] = "rial"
+
+
+class ReferralOut(BaseModel):
+    code: str
+    link: str
+    invited_count: int
+    total_reward_irr: int
+    rewards: list[dict[str, Any]]
+
+
+# ── Support ───────────────────────────────────────────────────────────
+class SupportChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    ticket_id: str | None = None
+
+
+class SupportChatOut(BaseModel):
+    ticket_id: str
+    reply: str
+    tool_calls: list[str] = []
+
+
+class SupportMessageOut(ORMModel):
+    id: str
+    role: str
+    content: str
+    created_at: datetime
+
+
+class SupportTicketOut(ORMModel):
+    id: str
+    subject: str
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+# ── Admin ─────────────────────────────────────────────────────────────
+class ProductIn(BaseModel):
+    slug: str = Field(min_length=2, max_length=80)
+    name: str
+    brand: str = ""
+    tagline: str = ""
+    description: str = ""
+    features: list[str] = []
+    accent: str = "#7DD3FC"
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class PlanIn(BaseModel):
+    product_id: str
+    name: str
+    duration_days: int = 30
+    price_irr: int = 0
+    price_usdt: Decimal = Decimal("0")
+    compare_at_price_irr: int | None = None
+    is_active: bool = True
+    sort_order: int = 0
+
+
+class InventoryBulkIn(BaseModel):
+    plan_id: str
+    items: list[dict[str, Any]] = Field(min_length=1, max_length=500)
+
+
+class InventoryItemOut(ORMModel):
+    id: str
+    plan_id: str
+    status: str
+    reserved_until: datetime | None
+    order_id: str | None
+    warranty_until: datetime | None
+    created_at: datetime
+    sold_at: datetime | None
+
+
+class AdminStatsOut(BaseModel):
+    revenue_irr: int
+    revenue_today_irr: int
+    orders_total: int
+    orders_today: int
+    orders_paid: int
+    users_total: int
+    stock_available: int
+    pending_replacements: int
+    revenue_by_day: list[dict[str, Any]]
+
+
+class ReplacementOut(ORMModel):
+    id: str
+    order_id: str
+    user_id: str
+    reason: str
+    status: str
+    created_at: datetime
+    resolved_at: datetime | None
+
+
+# ── Blog ──────────────────────────────────────────────────────────────
+class PostCategoryOut(ORMModel):
+    id: str
+    slug: str
+    name: str
+    description: str = ""
+    post_count: int = 0
+
+
+class PostOut(ORMModel):
+    id: str
+    slug: str
+    title: str
+    excerpt: str
+    cover_url: str | None = None
+    tags: list[str] = []
+    author_name: str
+    status: str
+    published_at: datetime | None = None
+    reading_minutes: int
+    views: int
+    seo_title: str | None = None
+    seo_description: str | None = None
+    category: PostCategoryOut | None = None
+
+
+class PostDetailOut(PostOut):
+    content_md: str
+
+
+class PostListOut(BaseModel):
+    items: list[PostOut]
+    total: int
+
+
+class PostIn(BaseModel):
+    slug: str | None = None
+    title: str = Field(min_length=3, max_length=220)
+    excerpt: str = Field(default="", max_length=400)
+    content_md: str = ""
+    cover_url: str | None = None
+    category_id: str | None = None
+    tags: list[str] = []
+    author_name: str = "تیم هوش کارت"
+    status: Literal["draft", "published"] = "draft"
+    published_at: datetime | None = None
+    seo_title: str | None = None
+    seo_description: str | None = None
+
+
+class CategoryIn(BaseModel):
+    slug: str = Field(min_length=2, max_length=80)
+    name: str = Field(min_length=2, max_length=120)
+    description: str = ""
+    sort_order: int = 0

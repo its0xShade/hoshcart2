@@ -1,0 +1,17 @@
+from app.models.models import (  # noqa: F401
+    AuditLog,
+    InventoryItem,
+    Notification,
+    Order,
+    Payment,
+    Plan,
+    Post,
+    PostCategory,
+    Product,
+    ReferralReward,
+    ReplacementRequest,
+    SupportMessage,
+    SupportTicket,
+    User,
+    WalletTransaction,
+)

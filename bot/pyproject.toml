@@ -1,0 +1,18 @@
+[project]
+name = "hoshcard-bot"
+version = "1.0.0"
+description = "HooshCard Telegram bot (aiogram 3)"
+requires-python = ">=3.12"
+dependencies = [
+  "aiogram>=3.13,<4",
+  "httpx>=0.27",
+  "pydantic-settings>=2.5",
+  "aiohttp>=3.10",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
