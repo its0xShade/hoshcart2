@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ChevronLeft, Scale } from "lucide-react";
 
+import { RateNote } from "@/components/ui/RateNote";
 import { serverFetch } from "@/lib/api";
-import { faDigits, formatToman } from "@/lib/format";
+import { faDigits, formatToman, formatUsd, usdFromIrr } from "@/lib/format";
 import { breadcrumbLd, jsonLd, siteUrl } from "@/lib/seo";
-import type { CompareSummary } from "@/lib/types";
+import type { CompareSummary, Rate } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,11 @@ export const metadata: Metadata = {
 };
 
 export default async function CompareIndexPage() {
-  const comparisons = (await serverFetch<CompareSummary[]>("/compare")) ?? [];
+  const [compares, rate] = await Promise.all([
+    serverFetch<CompareSummary[]>("/compare"),
+    serverFetch<Rate>("/rates"),
+  ]);
+  const comparisons = compares ?? [];
 
   const ld = [
     {
@@ -63,6 +68,7 @@ export default async function CompareIndexPage() {
           قیمت، امکانات و بهترین کاربرد هر سرویس را کنار هم ببینید و با آگاهی انتخاب کنید. همه اکانت‌ها با تحویل آنی و گارانتی
           تعویض ارائه می‌شوند.
         </p>
+        <RateNote rate={rate} className="mt-4" />
       </header>
 
       {comparisons.length === 0 ? (
@@ -109,12 +115,22 @@ export default async function CompareIndexPage() {
                   <p className="tabular mt-0.5 font-medium text-ink">
                     از {formatToman(item.a.min_price_irr)} تومان
                   </p>
+                  {rate ? (
+                    <p className="tabular mt-0.5 text-[10.5px] text-ink-faint">
+                      ≈ {formatUsd(usdFromIrr(item.a.min_price_irr, rate.usd_toman))} دلار
+                    </p>
+                  ) : null}
                 </div>
                 <div className="rounded-xl border border-line bg-surface-soft px-3 py-2">
                   <p className="text-ink-faint">{item.b.name}</p>
                   <p className="tabular mt-0.5 font-medium text-ink">
                     از {formatToman(item.b.min_price_irr)} تومان
                   </p>
+                  {rate ? (
+                    <p className="tabular mt-0.5 text-[10.5px] text-ink-faint">
+                      ≈ {formatUsd(usdFromIrr(item.b.min_price_irr, rate.usd_toman))} دلار
+                    </p>
+                  ) : null}
                 </div>
               </div>
 

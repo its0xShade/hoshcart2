@@ -416,3 +416,11 @@ class ProductReviewsOut(BaseModel):
     items: list[ReviewOut]
     can_review: bool = False
     my_review: ReviewOut | None = None
+
+
+# ── Exchange rate ─────────────────────────────────────────────────────
+class RateOut(BaseModel):
+    usd_toman: int
+    source: str
+    updated_at: datetime
+    stale: bool = False

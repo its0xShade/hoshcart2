@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     renewal_reminder_days: int = 3
     otp_email_enabled: bool = False
 
+    usd_toman_rate: int = 95000
+    rate_source: str = "auto"
+    rate_api_url: str = ""
+    rate_cache_ttl_seconds: int = 600
+
     @property
     def is_production(self) -> bool:
         return self.environment.lower() in {"production", "prod"}

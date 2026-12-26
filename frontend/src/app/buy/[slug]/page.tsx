@@ -8,11 +8,12 @@ import { PlanPicker } from "@/components/products/PlanPicker";
 import { StarRating } from "@/components/products/StarRating";
 import { FaqAccordion } from "@/components/seo/FaqAccordion";
 import { Button } from "@/components/ui/Button";
+import { RateNote } from "@/components/ui/RateNote";
 import { serverFetch } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { faDigits, formatToman } from "@/lib/format";
 import { breadcrumbLd, jsonLd, siteUrl } from "@/lib/seo";
-import type { Landing } from "@/lib/types";
+import type { Landing, Rate } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BuyLandingPage({ params }: Props) {
   const { slug } = await params;
-  const [landing, user] = await Promise.all([serverFetch<Landing>(`/products/${slug}/landing`), getCurrentUser()]);
+  const [landing, user, rate] = await Promise.all([
+    serverFetch<Landing>(`/products/${slug}/landing`),
+    getCurrentUser(),
+    serverFetch<Rate>("/rates"),
+  ]);
   if (!landing) notFound();
 
   const { product, faqs, comparisons, posts } = landing;
@@ -197,7 +202,7 @@ export default async function BuyLandingPage({ params }: Props) {
         </div>
 
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <PlanPicker plans={product.plans} user={user} slug={product.slug} />
+          <PlanPicker plans={product.plans} user={user} slug={product.slug} rate={rate} />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-ink-faint">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="size-3.5 text-mint" aria-hidden />
@@ -210,6 +215,9 @@ export default async function BuyLandingPage({ params }: Props) {
           <p className="tabular mt-3 text-center text-[11.5px] text-ink-faint">
             قیمت پایه: از {formatToman(product.min_price_irr)} تومان
           </p>
+          <div className="mt-2 flex justify-center">
+            <RateNote rate={rate} />
+          </div>
         </div>
       </div>
 

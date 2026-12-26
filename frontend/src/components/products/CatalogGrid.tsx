@@ -4,11 +4,11 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { ProductCard } from "@/components/products/ProductCard";
-import type { Product } from "@/lib/types";
+import type { Product, Rate } from "@/lib/types";
 
 type SortKey = "default" | "cheap" | "stock";
 
-export function CatalogGrid({ products }: { products: Product[] }) {
+export function CatalogGrid({ products, rate = null }: { products: Product[]; rate?: Rate | null }) {
   const [query, setQuery] = useState("");
   const [brand, setBrand] = useState<string>("all");
   const [sort, setSort] = useState<SortKey>("default");
@@ -102,7 +102,7 @@ export function CatalogGrid({ products }: { products: Product[] }) {
       ) : (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard key={product.id} product={product} rate={rate} />
           ))}
         </div>
       )}

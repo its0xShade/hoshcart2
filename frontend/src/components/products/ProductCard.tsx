@@ -3,10 +3,10 @@ import { ArrowLeft } from "lucide-react";
 
 import { StarRating } from "@/components/products/StarRating";
 import { StatusPill } from "@/components/ui/StatusPill";
-import { faDigits, formatToman } from "@/lib/format";
-import type { Product } from "@/lib/types";
+import { faDigits, formatToman, formatUsd, usdFromIrr } from "@/lib/format";
+import type { Product, Rate } from "@/lib/types";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, rate = null }: { product: Product; rate?: Rate | null }) {
   const accent = product.accent || "#7DD3FC";
   const initial = (product.brand || product.name || "?").trim().slice(0, 1).toUpperCase();
   return (
@@ -51,6 +51,11 @@ export function ProductCard({ product }: { product: Product }) {
               {formatToman(product.min_price_irr)}
               <span className="ms-1 text-xs font-normal text-ink-muted">تومان</span>
             </p>
+            {rate ? (
+              <p className="tabular mt-0.5 text-[11px] text-ink-faint">
+                ≈ {formatUsd(usdFromIrr(product.min_price_irr, rate.usd_toman))} دلار
+              </p>
+            ) : null}
           </div>
           <span className="grid size-9 place-items-center rounded-xl border border-line bg-surface-soft text-ink-muted transition-all duration-300 group-hover:border-ice/40 group-hover:bg-ice/10 group-hover:text-ice">
             <ArrowLeft className="size-4" aria-hidden />

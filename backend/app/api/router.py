@@ -10,6 +10,7 @@ from app.api import (
     compare,
     orders,
     payments,
+    rates,
     reviews,
     support,
 )
@@ -19,6 +20,7 @@ api_router.include_router(auth.router)
 api_router.include_router(catalog.router)
 api_router.include_router(reviews.router)
 api_router.include_router(compare.router)
+api_router.include_router(rates.router)
 api_router.include_router(blog.router)
 api_router.include_router(orders.router)
 api_router.include_router(payments.router)

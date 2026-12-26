@@ -17,6 +17,7 @@ import type {
   PostList,
   Product,
   ProductReviews,
+  Rate,
   Referral,
   Review,
   ReviewInput,
@@ -134,6 +135,7 @@ export const api = {
   compares: () => apiFetch<CompareSummary[]>("/compare"),
   compare: (slug: string) => apiFetch<CompareDetail>(`/compare/${slug}`),
   productLanding: (slug: string) => apiFetch<Landing>(`/products/${slug}/landing`),
+  rate: () => apiFetch<Rate>("/rates"),
   productReviews: (slug: string) => apiFetch<ProductReviews>(`/products/${slug}/reviews`),
   submitReview: (slug: string, payload: ReviewInput) =>
     apiFetch<Review>(`/products/${slug}/reviews`, { method: "POST", body: JSON.stringify(payload) }),

@@ -17,6 +17,19 @@ export function formatUsdt(usdt: string | number): string {
   return new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(value);
 }
 
+export function usdFromIrr(irr: number, usdToman: number): number {
+  if (!usdToman || usdToman <= 0) return 0;
+  return (irr / 10) / usdToman;
+}
+
+export function formatUsd(value: number): string {
+  return new Intl.NumberFormat("fa-IR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+}
+
+export function formatRate(usdToman: number): string {
+  return faNumber.format(Math.round(usdToman));
+}
+
 export function formatDate(iso?: string | null): string {
   if (!iso) return "—";
   try {

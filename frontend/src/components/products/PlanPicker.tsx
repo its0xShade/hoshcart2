@@ -7,8 +7,8 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { api, ApiError } from "@/lib/api";
-import { faDigits, formatToman } from "@/lib/format";
-import type { Plan, User } from "@/lib/types";
+import { faDigits, formatToman, formatUsd, usdFromIrr } from "@/lib/format";
+import type { Plan, Rate, User } from "@/lib/types";
 
 type Method = "rial" | "crypto" | "wallet";
 
@@ -18,7 +18,7 @@ const methods: { id: Method; title: string; subtitle: string; icon: typeof Credi
   { id: "wallet", title: "کیف پول هوش کارت", subtitle: "پرداخت آنی از موجودی", icon: Wallet },
 ];
 
-export function PlanPicker({ plans, user, slug }: { plans: Plan[]; user: User | null; slug: string }) {
+export function PlanPicker({ plans, user, slug, rate = null }: { plans: Plan[]; user: User | null; slug: string; rate?: Rate | null }) {
   const router = useRouter();
   const { toast } = useToast();
   const available = plans.filter((p) => p.is_active);
@@ -107,6 +107,11 @@ export function PlanPicker({ plans, user, slug }: { plans: Plan[]; user: User | 
                 {plan.compare_at_price_irr ? (
                   <p className="tabular text-[11px] text-ink-faint line-through">{formatToman(plan.compare_at_price_irr)}</p>
                 ) : null}
+                {rate ? (
+                  <p className="tabular mt-0.5 text-[10.5px] text-ink-faint">
+                    ≈ {formatUsd(usdFromIrr(plan.price_irr, rate.usd_toman))} دلار
+                  </p>
+                ) : null}
               </div>
             </button>
           );
@@ -150,8 +155,15 @@ export function PlanPicker({ plans, user, slug }: { plans: Plan[]; user: User | 
 
       <div className="mt-6 flex items-center justify-between border-t border-line pt-5">
         <span className="text-[13px] text-ink-muted">مبلغ قابل پرداخت</span>
-        <span className="tabular text-xl font-bold text-ink">
-          {formatToman(selected.price_irr)} <span className="text-xs font-normal text-ink-muted">تومان</span>
+        <span className="text-left">
+          <span className="tabular block text-xl font-bold text-ink">
+            {formatToman(selected.price_irr)} <span className="text-xs font-normal text-ink-muted">تومان</span>
+          </span>
+          {rate ? (
+            <span className="tabular mt-0.5 block text-[11px] text-ink-faint">
+              معادل {formatUsd(usdFromIrr(selected.price_irr, rate.usd_toman))} دلار / USDT
+            </span>
+          ) : null}
         </span>
       </div>
 

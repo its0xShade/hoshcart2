@@ -6,12 +6,13 @@ import { ArrowLeft, Check, ChevronLeft, Scale, ShieldCheck, Sparkles } from "luc
 import { PlanPicker } from "@/components/products/PlanPicker";
 import { ReviewsSection } from "@/components/products/ReviewsSection";
 import { StarRating } from "@/components/products/StarRating";
+import { RateNote } from "@/components/ui/RateNote";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { serverFetch } from "@/lib/api";
 import { getCurrentUser, getToken } from "@/lib/auth";
 import { faDigits } from "@/lib/format";
 import { breadcrumbLd, jsonLd, siteUrl } from "@/lib/seo";
-import type { CompareSummary, Product, ProductReviews } from "@/lib/types";
+import type { CompareSummary, Product, ProductReviews, Rate } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +28,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const token = await getToken();
-  const [product, user, compares, reviews] = await Promise.all([
+  const [product, user, compares, reviews, rate] = await Promise.all([
     serverFetch<Product>(`/products/${slug}`),
     getCurrentUser(),
     serverFetch<CompareSummary[]>("/compare"),
     serverFetch<ProductReviews>(`/products/${slug}/reviews`, { token }),
+    serverFetch<Rate>("/rates"),
   ]);
   if (!product) notFound();
   const reviewData: ProductReviews = reviews ?? {
@@ -201,7 +203,10 @@ export default async function ProductPage({ params }: Props) {
         </div>
 
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <PlanPicker plans={product.plans} user={user} slug={product.slug} />
+          <PlanPicker plans={product.plans} user={user} slug={product.slug} rate={rate} />
+          <div className="mt-3 flex justify-center">
+            <RateNote rate={rate} />
+          </div>
           <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-ink-faint">
             <ShieldCheck className="size-3.5 text-mint" aria-hidden />
             پرداخت امن · اطلاعات اکانت رمزنگاری‌شده ذخیره می‌شود

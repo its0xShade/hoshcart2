@@ -274,3 +274,10 @@ export type ReviewInput = {
   title: string;
   body: string;
 };
+
+export type Rate = {
+  usd_toman: number;
+  source: string;
+  updated_at: string;
+  stale: boolean;
+};

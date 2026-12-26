@@ -6,11 +6,12 @@ import { ArrowRight, Check, ChevronLeft, Scale, ShieldCheck, Sparkles } from "lu
 import { StarRating } from "@/components/products/StarRating";
 import { FaqAccordion } from "@/components/seo/FaqAccordion";
 import { Button } from "@/components/ui/Button";
+import { RateNote } from "@/components/ui/RateNote";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { serverFetch } from "@/lib/api";
-import { faDigits, formatToman } from "@/lib/format";
+import { faDigits, formatToman, formatUsd, usdFromIrr } from "@/lib/format";
 import { breadcrumbLd, jsonLd, siteUrl } from "@/lib/seo";
-import type { CompareDetail } from "@/lib/types";
+import type { CompareDetail, Rate } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CompareDetailPage({ params }: Props) {
   const { slug } = await params;
-  const detail = await serverFetch<CompareDetail>(`/compare/${slug}`);
+  const [detail, rate] = await Promise.all([
+    serverFetch<CompareDetail>(`/compare/${slug}`),
+    serverFetch<Rate>("/rates"),
+  ]);
   if (!detail) notFound();
 
   const { a, b } = detail;
@@ -92,6 +96,7 @@ export default async function CompareDetailPage({ params }: Props) {
           مقایسه {a.name} و {b.name}
         </h1>
         <p className="mt-3 text-sm leading-8 text-ink-muted">{detail.description}</p>
+        <RateNote rate={rate} className="mt-4" />
       </header>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -132,6 +137,11 @@ export default async function CompareDetailPage({ params }: Props) {
                 <p className="tabular mt-4 text-lg font-bold text-ink">
                   از {formatToman(product.min_price_irr)} <span className="text-[12px] font-normal text-ink-muted">تومان</span>
                 </p>
+                {rate ? (
+                  <p className="tabular mt-0.5 text-[11.5px] text-ink-faint">
+                    ≈ {formatUsd(usdFromIrr(product.min_price_irr, rate.usd_toman))} دلار
+                  </p>
+                ) : null}
 
                 {product.features.length > 0 ? (
                   <ul className="mt-4 space-y-2">
