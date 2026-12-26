@@ -8,8 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.core.deps import require_admin
-from app.models import Post, PostCategory
+from app.models import Post, PostCategory, User
 from app.schemas.schemas import CategoryIn, PostCategoryOut, PostDetailOut, PostIn
+from app.services import audit
 from app.services import blog as blog_service
 
 router = APIRouter(prefix="/admin", tags=["admin-blog"], dependencies=[Depends(require_admin)])
@@ -50,7 +51,11 @@ async def admin_list_posts(session: AsyncSession = Depends(get_session)) -> list
 
 
 @router.post("/posts", response_model=PostDetailOut, status_code=status.HTTP_201_CREATED)
-async def admin_create_post(payload: PostIn, session: AsyncSession = Depends(get_session)) -> PostDetailOut:
+async def admin_create_post(
+    payload: PostIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> PostDetailOut:
     slug = await blog_service.unique_slug(session, payload.slug or payload.title)
     post = Post(
         slug=slug,
@@ -68,13 +73,20 @@ async def admin_create_post(payload: PostIn, session: AsyncSession = Depends(get
         seo_description=payload.seo_description,
     )
     session.add(post)
+    await session.flush()
+    audit.log(session, admin.id, "post_create", entity="post", entity_id=post.id, meta={"slug": post.slug})
     await session.commit()
     await session.refresh(post)
     return _admin_post(post)
 
 
 @router.put("/posts/{post_id}", response_model=PostDetailOut)
-async def admin_update_post(post_id: str, payload: PostIn, session: AsyncSession = Depends(get_session)) -> PostDetailOut:
+async def admin_update_post(
+    post_id: str,
+    payload: PostIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> PostDetailOut:
     post = await session.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="مقاله پیدا نشد")
@@ -95,16 +107,22 @@ async def admin_update_post(post_id: str, payload: PostIn, session: AsyncSession
         post.published_at = payload.published_at
     elif payload.status == "published" and post.published_at is None:
         post.published_at = datetime.now(UTC)
+    audit.log(session, admin.id, "post_update", entity="post", entity_id=post.id, meta={"slug": post.slug})
     await session.commit()
     await session.refresh(post)
     return _admin_post(post)
 
 
 @router.delete("/posts/{post_id}")
-async def admin_delete_post(post_id: str, session: AsyncSession = Depends(get_session)) -> dict:
+async def admin_delete_post(
+    post_id: str,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> dict:
     post = await session.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="مقاله پیدا نشد")
+    audit.log(session, admin.id, "post_delete", entity="post", entity_id=post.id, meta={"slug": post.slug})
     await session.delete(post)
     await session.commit()
     return {"ok": True}
@@ -117,11 +135,17 @@ async def admin_list_categories(session: AsyncSession = Depends(get_session)) ->
 
 
 @router.post("/categories", response_model=PostCategoryOut, status_code=status.HTTP_201_CREATED)
-async def admin_create_category(payload: CategoryIn, session: AsyncSession = Depends(get_session)) -> PostCategoryOut:
+async def admin_create_category(
+    payload: CategoryIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> PostCategoryOut:
     existing = await session.scalar(select(PostCategory).where(PostCategory.slug == payload.slug))
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این اسلاگ دسته‌بندی قبلاً ثبت شده است")
     category = PostCategory(**payload.model_dump())
     session.add(category)
+    await session.flush()
+    audit.log(session, admin.id, "category_create", entity="post_category", entity_id=category.id, meta={"slug": category.slug})
     await session.commit()
     return PostCategoryOut.model_validate(category)

@@ -15,7 +15,7 @@ from app.services.email import send_email
 
 logger = logging.getLogger(__name__)
 
-EMAIL_KINDS = {"order_paid", "renewal_reminder", "renewal_confirmed", "replacement_requested"}
+EMAIL_KINDS = {"order_paid", "renewal_reminder", "renewal_confirmed", "replacement_requested", "support_reply"}
 
 
 def enqueue(
@@ -74,6 +74,12 @@ def render_text(kind: str, payload: dict[str, Any]) -> str:
             "🔁 درخواست تعویض ثبت شد\n"
             f"سفارش: {payload.get('order_id', '')}\n"
             f"دلیل: {payload.get('reason', '')}"
+        )
+    if kind == "support_reply":
+        return (
+            "💬 پاسخ پشتیبانی هوش کارت\n"
+            f"موضوع: {payload.get('subject', '')}\n"
+            f"{payload.get('message', '')}"
         )
     if kind == "escalation":
         return f"🆘 ارجاع به ادمین\nکاربر: {payload.get('user', '')}\nپیام: {payload.get('message', '')}"
@@ -193,6 +199,22 @@ def render_email(kind: str, payload: dict[str, Any]) -> tuple[str, str, str]:
             rows=[("سفارش", str(payload.get("order_id", ""))), ("دلیل", str(payload.get("reason", "")))],
             cta_label="مشاهده سفارش",
             cta_url=order_url,
+            footer=footer,
+        )
+        return subject, text, html
+
+    if kind == "support_reply":
+        subject = f"پاسخ پشتیبانی: {payload.get('subject', '')}"
+        text = (
+            f"سلام!\n\nتیم پشتیبانی هوش کارت به گفتگوی «{payload.get('subject', '')}» پاسخ داد:\n"
+            f"{payload.get('message', '')}\n\nبرای مشاهده ادامه گفتگو وارد داشبورد شوید.\n\nهوش کارت"
+        )
+        html = _email_layout(
+            title="پاسخ پشتیبانی هوش کارت",
+            intro=f"تیم پشتیبانی به گفتگوی «{payload.get('subject', '')}» پاسخ داد:",
+            rows=[("پیام", str(payload.get("message", "")))],
+            cta_label="ورود به داشبورد",
+            cta_url=f"{get_settings().frontend_url}/dashboard/support",
             footer=footer,
         )
         return subject, text, html

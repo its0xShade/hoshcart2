@@ -65,6 +65,8 @@ class UserOut(ORMModel):
     referral_code: str
     is_admin: bool
     created_at: datetime
+    orders_count: int = 0
+    total_spent_irr: int = 0
 
 
 class TokenOut(BaseModel):
@@ -424,3 +426,74 @@ class RateOut(BaseModel):
     source: str
     updated_at: datetime
     stale: bool = False
+
+
+# ── Admin panel extras ────────────────────────────────────────────────
+class AdminTicketOut(BaseModel):
+    id: str
+    subject: str
+    status: str
+    user_id: str
+    user_email: str | None = None
+    user_name: str | None = None
+    message_count: int = 0
+    last_message: str = ""
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminTicketDetailOut(BaseModel):
+    ticket: AdminTicketOut
+    messages: list[SupportMessageOut]
+
+
+class TicketReplyIn(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+
+class NotificationOut(ORMModel):
+    id: str
+    kind: str
+    status: str
+    user_id: str | None = None
+    telegram_id: int | None = None
+    email: str | None = None
+    payload: dict = {}
+    created_at: datetime
+    sent_at: datetime | None = None
+
+
+class AuditLogOut(ORMModel):
+    id: str
+    actor_id: str | None = None
+    action: str
+    entity: str = ""
+    entity_id: str | None = None
+    meta: dict = {}
+    created_at: datetime
+
+
+class RateStatusOut(BaseModel):
+    usd_toman: int
+    source: str
+    stale: bool = False
+    updated_at: datetime
+
+
+class AdminCountsOut(BaseModel):
+    products: int = 0
+    plans: int = 0
+    posts: int = 0
+    reviews: int = 0
+    users: int = 0
+    orders: int = 0
+    open_tickets: int = 0
+
+
+class AdminStatusOut(BaseModel):
+    environment: str
+    email_enabled: bool
+    telegram_enabled: bool
+    mock_payments: bool
+    rate: RateStatusOut
+    counts: AdminCountsOut

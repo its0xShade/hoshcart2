@@ -8,6 +8,8 @@ export type User = {
   referral_code: string;
   is_admin: boolean;
   created_at: string;
+  orders_count?: number;
+  total_spent_irr?: number;
 };
 
 export type Plan = {
@@ -280,4 +282,84 @@ export type Rate = {
   source: string;
   updated_at: string;
   stale: boolean;
+};
+
+export type AdminTicket = {
+  id: string;
+  subject: string;
+  status: string;
+  user_id: string;
+  user_email: string | null;
+  user_name: string | null;
+  message_count: number;
+  last_message: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminTicketDetail = {
+  ticket: AdminTicket;
+  messages: SupportMessage[];
+};
+
+export type AdminNotification = {
+  id: string;
+  kind: string;
+  status: string;
+  user_id: string | null;
+  telegram_id: number | null;
+  email: string | null;
+  payload: Record<string, unknown>;
+  created_at: string;
+  sent_at: string | null;
+};
+
+export type AuditLogEntry = {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  entity: string;
+  entity_id: string | null;
+  meta: Record<string, unknown>;
+  created_at: string;
+};
+
+export type AdminStatus = {
+  environment: string;
+  email_enabled: boolean;
+  telegram_enabled: boolean;
+  mock_payments: boolean;
+  rate: { usd_toman: number; source: string; stale: boolean; updated_at: string };
+  counts: {
+    products: number;
+    plans: number;
+    posts: number;
+    reviews: number;
+    users: number;
+    orders: number;
+    open_tickets: number;
+  };
+};
+
+export type ProductInput = {
+  slug: string;
+  name: string;
+  brand: string;
+  tagline: string;
+  description: string;
+  features: string[];
+  accent: string;
+  sort_order: number;
+  is_active: boolean;
+};
+
+export type PlanInput = {
+  product_id: string;
+  name: string;
+  duration_days: number;
+  price_irr: number;
+  price_usdt: string;
+  compare_at_price_irr: number | null;
+  is_active: boolean;
+  sort_order: number;
 };

@@ -27,6 +27,7 @@ from app.schemas.schemas import (
     ReplacementOut,
     UserOut,
 )
+from app.services import audit
 from app.services import inventory as inventory_service
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -83,51 +84,79 @@ async def stats(session: AsyncSession = Depends(get_session)) -> AdminStatsOut:
 
 
 @router.post("/products", status_code=status.HTTP_201_CREATED)
-async def create_product(payload: ProductIn, session: AsyncSession = Depends(get_session)) -> dict:
+async def create_product(
+    payload: ProductIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> dict:
     existing = await session.scalar(select(Product).where(Product.slug == payload.slug))
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این اسلاگ قبلاً ثبت شده است")
     product = Product(**payload.model_dump())
     session.add(product)
+    await session.flush()
+    audit.log(session, admin.id, "product_create", entity="product", entity_id=product.id, meta={"slug": product.slug})
     await session.commit()
     return {"id": product.id, "slug": product.slug}
 
 
 @router.put("/products/{product_id}")
-async def update_product(product_id: str, payload: ProductIn, session: AsyncSession = Depends(get_session)) -> dict:
+async def update_product(
+    product_id: str,
+    payload: ProductIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> dict:
     product = await session.get(Product, product_id)
     if product is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="محصول پیدا نشد")
     for key, value in payload.model_dump().items():
         setattr(product, key, value)
+    audit.log(session, admin.id, "product_update", entity="product", entity_id=product.id, meta={"slug": product.slug})
     await session.commit()
     return {"id": product.id}
 
 
 @router.post("/plans", status_code=status.HTTP_201_CREATED)
-async def create_plan(payload: PlanIn, session: AsyncSession = Depends(get_session)) -> dict:
+async def create_plan(
+    payload: PlanIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> dict:
     product = await session.get(Product, payload.product_id)
     if product is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="محصول پیدا نشد")
     plan = Plan(**payload.model_dump())
     session.add(plan)
+    await session.flush()
+    audit.log(session, admin.id, "plan_create", entity="plan", entity_id=plan.id, meta={"product_id": product.id})
     await session.commit()
     return {"id": plan.id}
 
 
 @router.put("/plans/{plan_id}")
-async def update_plan(plan_id: str, payload: PlanIn, session: AsyncSession = Depends(get_session)) -> dict:
+async def update_plan(
+    plan_id: str,
+    payload: PlanIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> dict:
     plan = await session.get(Plan, plan_id)
     if plan is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="پلن پیدا نشد")
     for key, value in payload.model_dump().items():
         setattr(plan, key, value)
+    audit.log(session, admin.id, "plan_update", entity="plan", entity_id=plan.id)
     await session.commit()
     return {"id": plan.id}
 
 
 @router.post("/inventory", status_code=status.HTTP_201_CREATED)
-async def add_inventory(payload: InventoryBulkIn, session: AsyncSession = Depends(get_session)) -> dict:
+async def add_inventory(
+    payload: InventoryBulkIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> dict:
     plan = await session.get(Plan, payload.plan_id)
     if plan is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="پلن پیدا نشد")
@@ -135,6 +164,7 @@ async def add_inventory(payload: InventoryBulkIn, session: AsyncSession = Depend
         added = await inventory_service.add_items(session, payload.plan_id, payload.items)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
+    audit.log(session, admin.id, "inventory_add", entity="plan", entity_id=plan.id, meta={"added": added})
     await session.commit()
     return {"added": added}
 
@@ -177,7 +207,11 @@ async def list_replacements(session: AsyncSession = Depends(get_session)) -> lis
 
 
 @router.post("/replacements/{request_id}/approve", response_model=ReplacementOut)
-async def approve_replacement(request_id: str, session: AsyncSession = Depends(get_session)) -> ReplacementOut:
+async def approve_replacement(
+    request_id: str,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> ReplacementOut:
     request = await session.get(ReplacementRequest, request_id)
     if request is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="درخواست پیدا نشد")
@@ -205,12 +239,17 @@ async def approve_replacement(request_id: str, session: AsyncSession = Depends(g
     order.expires_at = new_item.warranty_until
     request.status = "approved"
     request.resolved_at = now
+    audit.log(session, admin.id, "replacement_approve", entity="replacement", entity_id=request.id)
     await session.commit()
     return ReplacementOut.model_validate(request)
 
 
 @router.post("/replacements/{request_id}/reject", response_model=ReplacementOut)
-async def reject_replacement(request_id: str, session: AsyncSession = Depends(get_session)) -> ReplacementOut:
+async def reject_replacement(
+    request_id: str,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> ReplacementOut:
     request = await session.get(ReplacementRequest, request_id)
     if request is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="درخواست پیدا نشد")
@@ -218,6 +257,7 @@ async def reject_replacement(request_id: str, session: AsyncSession = Depends(ge
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="این درخواست قبلاً بررسی شده است")
     request.status = "rejected"
     request.resolved_at = datetime.now(UTC)
+    audit.log(session, admin.id, "replacement_reject", entity="replacement", entity_id=request.id)
     await session.commit()
     return ReplacementOut.model_validate(request)
 
@@ -225,4 +265,20 @@ async def reject_replacement(request_id: str, session: AsyncSession = Depends(ge
 @router.get("/users", response_model=list[UserOut])
 async def list_users(limit: int = Query(default=100, le=500), session: AsyncSession = Depends(get_session)) -> list[UserOut]:
     rows = (await session.execute(select(User).order_by(User.created_at.desc()).limit(limit))).scalars().all()
-    return [UserOut.model_validate(u) for u in rows]
+    user_ids = [user.id for user in rows]
+    stats: dict[str, tuple[int, int]] = {}
+    if user_ids:
+        order_rows = (
+            await session.execute(
+                select(Order.user_id, func.count(Order.id), func.coalesce(func.sum(Order.amount_irr), 0))
+                .where(Order.user_id.in_(user_ids), Order.status == "delivered")
+                .group_by(Order.user_id)
+            )
+        ).all()
+        stats = {user_id: (int(count or 0), int(total or 0)) for user_id, count, total in order_rows}
+    result: list[UserOut] = []
+    for user in rows:
+        out = UserOut.model_validate(user)
+        out.orders_count, out.total_spent_irr = stats.get(user.id, (0, 0))
+        result.append(out)
+    return result

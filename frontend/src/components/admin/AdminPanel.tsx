@@ -1,25 +1,61 @@
 "use client";
 
-import { BarChart3, Boxes, Check, MessageSquare, Newspaper, PackageSearch, RefreshCw, Repeat, X } from "lucide-react";
+import {
+  BarChart3,
+  BellRing,
+  Boxes,
+  Check,
+  Headset,
+  History,
+  MessageSquare,
+  Newspaper,
+  Package,
+  PackageSearch,
+  RefreshCw,
+  Repeat,
+  Users,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { AuditLogs } from "@/components/admin/AuditLogs";
 import { BlogManager } from "@/components/admin/BlogManager";
+import { NotificationsManager } from "@/components/admin/NotificationsManager";
+import { ProductsManager } from "@/components/admin/ProductsManager";
 import { ReviewsManager } from "@/components/admin/ReviewsManager";
+import { SupportManager } from "@/components/admin/SupportManager";
+import { UsersManager } from "@/components/admin/UsersManager";
 import { Button } from "@/components/ui/Button";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useToast } from "@/components/ui/Toast";
 import { api, ApiError } from "@/lib/api";
 import { faDigits, formatDateTime, formatToman, statusLabel, statusTone } from "@/lib/format";
-import type { AdminStats, InventoryItem, Order, Product, Replacement } from "@/lib/types";
+import type { AdminStats, AdminStatus, InventoryItem, Order, Product, Replacement } from "@/lib/types";
 
-type Tab = "overview" | "inventory" | "orders" | "replacements" | "reviews" | "blog";
+type Tab =
+  | "overview"
+  | "products"
+  | "inventory"
+  | "orders"
+  | "replacements"
+  | "reviews"
+  | "support"
+  | "users"
+  | "notifications"
+  | "audit"
+  | "blog";
 
 const tabs: { id: Tab; label: string; icon: typeof BarChart3 }[] = [
   { id: "overview", label: "نمای کلی", icon: BarChart3 },
+  { id: "products", label: "محصولات", icon: Package },
   { id: "inventory", label: "انبار", icon: Boxes },
   { id: "orders", label: "سفارش‌ها", icon: PackageSearch },
   { id: "replacements", label: "درخواست‌های تعویض", icon: Repeat },
   { id: "reviews", label: "نظرات", icon: MessageSquare },
+  { id: "support", label: "پشتیبانی", icon: Headset },
+  { id: "users", label: "کاربران", icon: Users },
+  { id: "notifications", label: "اعلان‌ها", icon: BellRing },
+  { id: "audit", label: "گزارش فعالیت", icon: History },
   { id: "blog", label: "بلاگ", icon: Newspaper },
 ];
 
@@ -30,6 +66,7 @@ export function AdminPanel({ products }: { products: Product[] }) {
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("overview");
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [status, setStatus] = useState<AdminStatus | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [replacements, setReplacements] = useState<Replacement[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
@@ -41,16 +78,18 @@ export function AdminPanel({ products }: { products: Product[] }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [s, o, r, i] = await Promise.allSettled([
+    const [s, o, r, i, st] = await Promise.allSettled([
       api.adminStats(),
       api.adminOrders(),
       api.adminReplacements(),
       api.adminInventory(),
+      api.adminStatus(),
     ]);
     if (s.status === "fulfilled") setStats(s.value);
     if (o.status === "fulfilled") setOrders(o.value);
     if (r.status === "fulfilled") setReplacements(r.value);
     if (i.status === "fulfilled") setInventory(i.value);
+    if (st.status === "fulfilled") setStatus(st.value);
     setLoading(false);
   }, []);
 
@@ -110,7 +149,7 @@ export function AdminPanel({ products }: { products: Product[] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">پنل ادمین</h1>
-          <p className="mt-2 text-sm text-ink-muted">مدیریت انبار، سفارش‌ها، درخواست‌های تعویض، نظرات، وبلاگ و آمار فروش.</p>
+          <p className="mt-2 text-sm text-ink-muted">مدیریت محصولات، انبار، سفارش‌ها، تعویض‌ها، نظرات، پشتیبانی، کاربران، اعلان‌ها، وبلاگ و آمار فروش.</p>
         </div>
         <Button variant="secondary" size="sm" onClick={load} loading={loading}>
           <RefreshCw className="size-3.5" aria-hidden />
@@ -174,8 +213,54 @@ export function AdminPanel({ products }: { products: Product[] }) {
               })}
             </div>
           </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="glass rounded-[22px] p-5">
+              <p className="text-[11px] text-ink-faint">نرخ لحظه‌ای دلار</p>
+              <p className="tabular mt-2 text-lg font-bold text-ink">
+                {status ? `${formatToman(status.rate.usd_toman * 10)} تومان` : "—"}
+              </p>
+              <p className="mt-1 text-[11px] text-ink-faint">
+                {status ? (status.rate.source === "live" ? "نرخ زنده" : status.rate.stale ? "نرخ دستی (آفلاین)" : "نرخ دستی") : ""}
+              </p>
+            </div>
+            <div className="glass rounded-[22px] p-5">
+              <p className="text-[11px] text-ink-faint">کانال‌های اطلاع‌رسانی</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <StatusPill tone={status?.email_enabled ? "mint" : "muted"}>
+                  {status?.email_enabled ? "ایمیل فعال" : "ایمیل غیرفعال"}
+                </StatusPill>
+                <StatusPill tone={status?.telegram_enabled ? "mint" : "muted"}>
+                  {status?.telegram_enabled ? "تلگرام فعال" : "تلگرام غیرفعال"}
+                </StatusPill>
+              </div>
+              <p className="mt-2 text-[11px] text-ink-faint">
+                {status?.mock_payments ? "درگاه پرداخت آزمایشی" : "درگاه پرداخت واقعی"}
+              </p>
+            </div>
+            <div className="glass rounded-[22px] p-5">
+              <p className="text-[11px] text-ink-faint">محتوای سایت</p>
+              <p className="tabular mt-2 text-lg font-bold text-ink">
+                {faDigits(status?.counts.posts ?? 0)} مقاله · {faDigits(status?.counts.reviews ?? 0)} نظر
+              </p>
+              <p className="mt-1 text-[11px] text-ink-faint">
+                {faDigits(status?.counts.products ?? 0)} محصول · {faDigits(status?.counts.plans ?? 0)} پلن
+              </p>
+            </div>
+            <div className="glass rounded-[22px] p-5">
+              <p className="text-[11px] text-ink-faint">کاربران و سفارش‌ها</p>
+              <p className="tabular mt-2 text-lg font-bold text-ink">
+                {faDigits(status?.counts.users ?? 0)} کاربر · {faDigits(status?.counts.orders ?? 0)} سفارش
+              </p>
+              <p className="mt-1 text-[11px] text-ink-faint">
+                {faDigits(status?.counts.open_tickets ?? 0)} تیکت باز · محیط: {status?.environment ?? "—"}
+              </p>
+            </div>
+          </div>
         </div>
       ) : null}
+
+      {tab === "products" ? <ProductsManager products={products} /> : null}
 
       {tab === "inventory" ? (
         <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
@@ -274,6 +359,14 @@ export function AdminPanel({ products }: { products: Product[] }) {
       ) : null}
 
       {tab === "reviews" ? <ReviewsManager /> : null}
+
+      {tab === "support" ? <SupportManager /> : null}
+
+      {tab === "users" ? <UsersManager /> : null}
+
+      {tab === "notifications" ? <NotificationsManager /> : null}
+
+      {tab === "audit" ? <AuditLogs /> : null}
 
       {tab === "blog" ? <BlogManager /> : null}
 

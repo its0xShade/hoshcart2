@@ -3,7 +3,9 @@ from fastapi import APIRouter
 from app.api import (
     admin,
     admin_blog,
+    admin_ops,
     admin_reviews,
+    admin_support,
     auth,
     blog,
     catalog,
@@ -28,3 +30,5 @@ api_router.include_router(support.router)
 api_router.include_router(admin.router)
 api_router.include_router(admin_blog.router)
 api_router.include_router(admin_reviews.router)
+api_router.include_router(admin_support.router)
+api_router.include_router(admin_ops.router)

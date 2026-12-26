@@ -1,5 +1,10 @@
 import type {
+  AdminNotification,
   AdminStats,
+  AdminStatus,
+  AdminTicket,
+  AdminTicketDetail,
+  AuditLogEntry,
   CategoryInput,
   CompareDetail,
   CompareSummary,
@@ -10,12 +15,14 @@ import type {
   OrderCreated,
   Otp,
   Payment,
+  PlanInput,
   Post,
   PostCategory,
   PostDetail,
   PostInput,
   PostList,
   Product,
+  ProductInput,
   ProductReviews,
   Rate,
   Referral,
@@ -144,4 +151,23 @@ export const api = {
   adminApproveReview: (id: string) => apiFetch<Review>(`/admin/reviews/${id}/approve`, { method: "POST" }),
   adminHideReview: (id: string) => apiFetch<Review>(`/admin/reviews/${id}/hide`, { method: "POST" }),
   adminDeleteReview: (id: string) => apiFetch<{ ok: boolean }>(`/admin/reviews/${id}`, { method: "DELETE" }),
+  adminTickets: (status?: string) => apiFetch<AdminTicket[]>(`/admin/tickets${status ? `?status=${status}` : ""}`),
+  adminTicket: (id: string) => apiFetch<AdminTicketDetail>(`/admin/tickets/${id}`),
+  adminReplyTicket: (id: string, message: string) =>
+    apiFetch<AdminTicketDetail>(`/admin/tickets/${id}/reply`, { method: "POST", body: JSON.stringify({ message }) }),
+  adminCloseTicket: (id: string) => apiFetch<AdminTicket>(`/admin/tickets/${id}/close`, { method: "POST" }),
+  adminNotifications: (status?: string) =>
+    apiFetch<AdminNotification[]>(`/admin/notifications${status ? `?status=${status}` : ""}`),
+  adminRetryNotification: (id: string) =>
+    apiFetch<AdminNotification>(`/admin/notifications/${id}/retry`, { method: "POST" }),
+  adminAuditLogs: () => apiFetch<AuditLogEntry[]>("/admin/audit-logs"),
+  adminStatus: () => apiFetch<AdminStatus>("/admin/status"),
+  adminCreateProduct: (payload: ProductInput) =>
+    apiFetch<{ id: string; slug: string }>("/admin/products", { method: "POST", body: JSON.stringify(payload) }),
+  adminUpdateProduct: (id: string, payload: ProductInput) =>
+    apiFetch<{ id: string }>(`/admin/products/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
+  adminCreatePlan: (payload: PlanInput) =>
+    apiFetch<{ id: string }>("/admin/plans", { method: "POST", body: JSON.stringify(payload) }),
+  adminUpdatePlan: (id: string, payload: PlanInput) =>
+    apiFetch<{ id: string }>(`/admin/plans/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
 };
