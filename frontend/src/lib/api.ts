@@ -89,10 +89,22 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 export const api = {
   products: () => apiFetch<Product[]>("/products"),
   product: (slug: string) => apiFetch<Product>(`/products/${slug}`),
-  createOrder: (plan_id: string, payment_method: string, renewal_of_order_id?: string) =>
+  createOrder: (plan_id: string, payment_method: string, renewal_of_order_id?: string, promo_code?: string) =>
     apiFetch<OrderCreated>("/orders", {
       method: "POST",
-      body: JSON.stringify({ plan_id, payment_method, renewal_of_order_id }),
+      body: JSON.stringify({ plan_id, payment_method, renewal_of_order_id, promo_code }),
+    }),
+  validatePromo: (code: string, plan_id: string) =>
+    apiFetch<{
+      valid: boolean;
+      code: string;
+      kind: string;
+      value: number;
+      discount_irr: number;
+      final_price_irr: number;
+    }>("/promos/validate", {
+      method: "POST",
+      body: JSON.stringify({ code, plan_id }),
     }),
   orders: () => apiFetch<Order[]>("/orders"),
   order: (id: string) => apiFetch<Order>(`/orders/${id}`),
@@ -124,6 +136,22 @@ export const api = {
   adminRejectReplacement: (id: string) =>
     apiFetch<Replacement>(`/admin/replacements/${id}/reject`, { method: "POST" }),
   adminUsers: () => apiFetch<User[]>("/admin/users"),
+  adminSetUserStatus: (id: string, is_active: boolean) =>
+    apiFetch<User>(`/admin/users/${id}/status`, { method: "PATCH", body: JSON.stringify({ is_active }) }),
+  forgotPassword: (email: string) =>
+    apiFetch<{ ok: boolean; message?: string }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, new_password: string) =>
+    apiFetch<{ ok: boolean; message?: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password }),
+    }),
+  sendVerification: () => apiFetch<{ ok: boolean; already_verified?: boolean }>("/auth/send-verification", { method: "POST" }),
+  verifyEmail: (token: string) =>
+    apiFetch<{ ok: boolean }>("/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) }),
+  unlinkTelegram: () => apiFetch<User>("/auth/unlink-telegram", { method: "DELETE" }),
   blogPosts: (params?: { category?: string; q?: string; limit?: number; offset?: number }) => {
     const search = new URLSearchParams();
     if (params?.category) search.set("category", params.category);

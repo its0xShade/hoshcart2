@@ -1,20 +1,27 @@
 from __future__ import annotations
 
+import csv
+import io
+import json
 from datetime import UTC, datetime, timedelta
 
+import pyotp
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from pydantic import BaseModel
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.orders import serialize_order
 from app.core.db import get_session
 from app.core.deps import require_admin
 from app.models import (
+    AuthToken,
     InventoryItem,
     Order,
     Plan,
     Product,
     ReplacementRequest,
+    StockAlert,
     User,
 )
 from app.schemas.schemas import (
@@ -26,8 +33,9 @@ from app.schemas.schemas import (
     ProductIn,
     ReplacementOut,
     UserOut,
+    UserStatusIn,
 )
-from app.services import audit
+from app.services import audit, notifications
 from app.services import inventory as inventory_service
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -165,8 +173,147 @@ async def add_inventory(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
     audit.log(session, admin.id, "inventory_add", entity="plan", entity_id=plan.id, meta={"added": added})
+    if added > 0:
+        product = await session.get(Product, plan.product_id)
+        alerts = (
+            await session.execute(
+                select(StockAlert).where(
+                    StockAlert.status == "pending",
+                    or_(StockAlert.plan_id == plan.id, StockAlert.plan_id.is_(None)),
+                    StockAlert.product_id == plan.product_id,
+                )
+            )
+        ).scalars().all()
+        now = datetime.now(UTC)
+        for alert in alerts:
+            notifications.enqueue(
+                session,
+                "back_in_stock",
+                {"product_name": product.name if product else "", "slug": product.slug if product else ""},
+                user_id=alert.user_id,
+                telegram_id=alert.telegram_id,
+                email=alert.email,
+            )
+            alert.status = "notified"
+            alert.notified_at = now
     await session.commit()
     return {"added": added}
+
+
+class InventoryImportIn(BaseModel):
+    plan_id: str
+    format: str = "csv"  # csv | json
+    content: str
+
+
+@router.post("/inventory/import", status_code=status.HTTP_201_CREATED)
+async def import_inventory(
+    payload: InventoryImportIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> dict:
+    plan = await session.get(Plan, payload.plan_id)
+    if plan is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="پلن پیدا نشد")
+    items: list[dict] = []
+    errors: list[str] = []
+    fmt = payload.format.lower().strip()
+    if fmt == "json":
+        try:
+            raw = json.loads(payload.content)
+            if not isinstance(raw, list):
+                raise ValueError("JSON باید آرایه‌ای از آبجکت‌ها باشد")
+            candidates = raw
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"JSON نامعتبر: {exc}") from None
+    elif fmt == "csv":
+        reader = csv.DictReader(io.StringIO(payload.content.strip()))
+        candidates = list(reader)
+    else:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="فرمت باید csv یا json باشد")
+
+    for idx, row in enumerate(candidates, start=1):
+        if not isinstance(row, dict) or not row.get("email") or not row.get("password"):
+            errors.append(f"ردیف {idx}: ایمیل یا رمز عبور خالی است")
+            continue
+        secret = (row.get("totp_secret") or "").strip()
+        if secret:
+            try:
+                pyotp.TOTP(secret).now()
+            except Exception:  # noqa: BLE001
+                errors.append(f"ردیف {idx}: کلید totp_secret نامعتبر است")
+                continue
+        items.append({k: str(v).strip() for k, v in row.items() if v is not None})
+
+    added = await inventory_service.add_items(session, payload.plan_id, items) if items else 0
+    audit.log(session, admin.id, "inventory_import", entity="plan", entity_id=plan.id, meta={"added": added, "errors": len(errors)})
+    await session.commit()
+    return {"added": added, "errors": errors}
+
+
+@router.get("/analytics")
+async def admin_analytics(session: AsyncSession = Depends(get_session)) -> dict:
+    total_orders = int(await session.scalar(select(func.count()).select_from(Order)) or 0)
+    delivered_orders = int(
+        await session.scalar(select(func.count()).select_from(Order).where(Order.status == "delivered")) or 0
+    )
+    total_revenue = int(
+        await session.scalar(
+            select(func.coalesce(func.sum(Order.amount_irr), 0)).where(Order.status == "delivered")
+        )
+        or 0
+    )
+    total_discounts = int(
+        await session.scalar(
+            select(func.coalesce(func.sum(Order.discount_irr), 0)).where(Order.status == "delivered")
+        )
+        or 0
+    )
+    conversion_rate = round((delivered_orders / total_orders) * 100, 1) if total_orders > 0 else 0.0
+
+    top_rows = (
+        await session.execute(
+            select(Order.plan_id, func.count(Order.id), func.coalesce(func.sum(Order.amount_irr), 0))
+            .where(Order.status == "delivered")
+            .group_by(Order.plan_id)
+            .order_by(func.count(Order.id).desc())
+            .limit(5)
+        )
+    ).all()
+    top_plans = []
+    for plan_id, count, rev in top_rows:
+        plan = await session.get(Plan, plan_id)
+        product = await session.get(Product, plan.product_id) if plan else None
+        top_plans.append(
+            {
+                "plan_id": plan_id,
+                "plan_name": plan.name if plan else "",
+                "product_name": product.name if product else "",
+                "orders": int(count),
+                "revenue_irr": int(rev),
+            }
+        )
+
+    plans = (await session.execute(select(Plan).where(Plan.is_active.is_(True)))).scalars().all()
+    stock_map = await inventory_service.available_counts(session, [p.id for p in plans])
+    low_stock = []
+    for p in plans:
+        qty = stock_map.get(p.id, 0)
+        if qty <= 2:
+            product = await session.get(Product, p.product_id)
+            low_stock.append(
+                {"plan_id": p.id, "plan_name": p.name, "product_name": product.name if product else "", "stock": qty}
+            )
+
+    return {
+        "total_orders": total_orders,
+        "delivered_orders": delivered_orders,
+        "conversion_rate": conversion_rate,
+        "total_revenue_irr": total_revenue,
+        "total_discounts_irr": total_discounts,
+        "top_plans": top_plans,
+        "low_stock": low_stock,
+    }
 
 
 @router.get("/inventory", response_model=list[InventoryItemOut])
@@ -282,3 +429,33 @@ async def list_users(limit: int = Query(default=100, le=500), session: AsyncSess
         out.orders_count, out.total_spent_irr = stats.get(user.id, (0, 0))
         result.append(out)
     return result
+
+
+@router.patch("/users/{user_id}/status", response_model=UserOut)
+async def update_user_status(
+    user_id: str,
+    payload: UserStatusIn,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin),
+) -> UserOut:
+    user = await session.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="کاربر پیدا نشد")
+    if user.id == admin.id and not payload.is_active:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="نمی‌توانید حساب خودتان را مسدود کنید")
+    user.is_active = payload.is_active
+    if not payload.is_active:
+        await session.execute(
+            update(AuthToken)
+            .where(AuthToken.user_id == user.id, AuthToken.kind == "refresh", AuthToken.revoked_at.is_(None))
+            .values(revoked_at=datetime.now(UTC))
+        )
+    audit.log(
+        session,
+        admin.id,
+        "user_ban" if not payload.is_active else "user_unban",
+        entity="user",
+        entity_id=user.id,
+    )
+    await session.commit()
+    return UserOut.model_validate(user)

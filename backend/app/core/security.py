@@ -3,11 +3,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import secrets
 import time
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qsl
 
+import httpx
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -36,10 +39,47 @@ def create_access_token(user_id: str, *, is_admin: bool = False) -> str:
     payload = {
         "sub": user_id,
         "adm": is_admin,
+        "jti": uuid.uuid4().hex,
         "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(days=settings.jwt_ttl_days)).timestamp()),
+        "exp": int((now + timedelta(minutes=settings.access_token_ttl_minutes)).timestamp()),
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+
+
+def hash_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def generate_opaque_token() -> tuple[str, str]:
+    raw = secrets.token_urlsafe(32)
+    return raw, hash_token(raw)
+
+
+async def verify_google_id_token(id_token: str, client_id: str) -> dict[str, Any] | None:
+    if not id_token or not client_id:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": id_token},
+            )
+            if response.status_code != 200:
+                return None
+            data = response.json()
+    except Exception:  # noqa: BLE001
+        return None
+    if data.get("aud") != client_id:
+        return None
+    if str(data.get("email_verified", "")).lower() != "true":
+        return None
+    if not data.get("sub") or not data.get("email"):
+        return None
+    return {
+        "sub": str(data["sub"]),
+        "email": str(data["email"]).lower().strip(),
+        "name": data.get("name") or data.get("given_name"),
+    }
 
 
 def decode_access_token(token: str) -> dict[str, Any] | None:

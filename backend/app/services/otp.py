@@ -5,7 +5,8 @@ import email
 import imaplib
 import re
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import pyotp
@@ -39,12 +40,74 @@ def _extract_text(msg: email.message.Message) -> str:
     return payload.decode(msg.get_content_charset() or "utf-8", errors="ignore") if payload else ""
 
 
+OTP_KEYWORDS = (
+    "verification",
+    "verify",
+    "one-time",
+    "otp",
+    "passcode",
+    "login code",
+    "sign in",
+    "sign-in",
+    "security code",
+    "کد ورود",
+    "کد تأیید",
+    "کد تایید",
+)
+
+OTP_CONTEXT_RE = re.compile(
+    r"(?:code|otp|passcode|pin|کد(?:\s+ورود|\s+تأیید|\s+تایید)?)\s*(?:is\s*[:\-–—]?|[:\-–—])\s*(\d{6})(?!\d)",
+    re.IGNORECASE,
+)
+
+
+def extract_otp_from_message(
+    msg: email.message.Message,
+    *,
+    expected_sender: str | None = None,
+    max_age_minutes: int = 15,
+    now: datetime | None = None,
+) -> str | None:
+    sender = (msg.get("From") or "").lower()
+    if expected_sender and expected_sender.lower() not in sender:
+        return None
+    date_header = msg.get("Date")
+    if date_header:
+        try:
+            msg_dt = parsedate_to_datetime(date_header)
+            if msg_dt.tzinfo is None:
+                msg_dt = msg_dt.replace(tzinfo=UTC)
+            current = now or datetime.now(UTC)
+            if current - msg_dt > timedelta(minutes=max_age_minutes):
+                return None
+        except (TypeError, ValueError):
+            pass
+
+    subject = (msg.get("Subject") or "").lower()
+    body = _extract_text(msg)
+    body_lower = body.lower()
+    is_relevant = any(kw in subject or kw in body_lower for kw in OTP_KEYWORDS)
+    if not is_relevant:
+        return None
+
+    context_match = OTP_CONTEXT_RE.search(body)
+    if context_match:
+        return context_match.group(1)
+
+    if any(kw in subject for kw in OTP_KEYWORDS):
+        codes = re.findall(r"(?<!\d)(\d{6})(?!\d)", body)
+        if codes:
+            return codes[0]
+    return None
+
+
 def _fetch_email_code_sync(payload: dict[str, Any]) -> str | None:
     user = payload.get("recovery_email")
     password = payload.get("recovery_password")
     if not user or not password:
         return None
     host = payload.get("imap_host") or "imap.gmail.com"
+    expected_sender = payload.get("otp_sender")
     mail = imaplib.IMAP4_SSL(host, timeout=15)
     try:
         mail.login(user, password)
@@ -52,16 +115,15 @@ def _fetch_email_code_sync(payload: dict[str, Any]) -> str | None:
         typ, data = mail.search(None, "ALL")
         if typ != "OK" or not data or not data[0]:
             return None
-        ids = data[0].split()[-8:]
+        ids = data[0].split()[-12:]
         for num in reversed(ids):
             typ, msg_data = mail.fetch(num, "(RFC822)")
             if typ != "OK" or not msg_data or not isinstance(msg_data[0], tuple):
                 continue
             msg = email.message_from_bytes(msg_data[0][1])
-            body = _extract_text(msg)
-            codes = re.findall(r"(?<!\d)(\d{6})(?!\d)", body)
-            if codes:
-                return codes[0]
+            code = extract_otp_from_message(msg, expected_sender=expected_sender)
+            if code:
+                return code
         return None
     finally:
         try:

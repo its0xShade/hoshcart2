@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     secret_key: str = "dev-secret-key-change-me"
     jwt_secret: str = "dev-jwt-secret-change-me"
     jwt_ttl_days: int = 30
+    access_token_ttl_minutes: int = 60
+    refresh_token_ttl_days: int = 30
+    password_reset_ttl_minutes: int = 30
+    email_verify_ttl_hours: int = 24
+    google_client_id: str = ""
     vault_key: str = ""
 
     database_url: str = "sqlite+aiosqlite:///./hoshcard.db"
@@ -28,14 +33,33 @@ class Settings(BaseSettings):
     telegram_webhook_secret: str = ""
     telegram_admin_chat_id: str = ""
     telegram_bot_internal_secret: str = ""
+    telegram_live_feed_chat_id: str = ""
+
+    sms_provider: str = "mock"
+    sms_api_key: str = ""
+    sms_sender: str = ""
+    sms_template: str = ""
+    mobile_otp_ttl_seconds: int = 180
 
     zarinpal_merchant_id: str = ""
     zarinpal_sandbox: bool = True
     payment_callback_base: str = "http://localhost:8000"
 
+    bnpl_enabled: bool = True
+    bnpl_provider: str = "digipay"
+    bnpl_api_key: str = ""
+    bnpl_min_irr: int = 10000000
+    bnpl_installments: int = 4
+
+    welcome_promo_enabled: bool = True
+    welcome_promo_percent: int = 10
+    welcome_promo_days: int = 7
+
     crypto_ton_wallet: str = ""
     crypto_usdt_trc20_address: str = ""
     crypto_webhook_secret: str = ""
+    trongrid_api_key: str = ""
+    toncenter_api_key: str = ""
 
     llm_base_url: str = "https://api.openai.com/v1"
     llm_api_key: str = ""
@@ -46,6 +70,7 @@ class Settings(BaseSettings):
     referral_reward_irr: int = 50000
     renewal_reminder_days: int = 3
     otp_email_enabled: bool = False
+    enable_embedded_worker: bool = True
 
     usd_toman_rate: int = 95000
     rate_source: str = "auto"
@@ -60,6 +85,15 @@ class Settings(BaseSettings):
     smtp_from_name: str = "هوش کارت"
     smtp_use_tls: bool = True
     smtp_use_ssl: bool = False
+
+    @property
+    def async_database_url(self) -> str:
+        url = self.database_url
+        if url.startswith("postgres://"):
+            return "postgresql+asyncpg://" + url[len("postgres://") :]
+        if url.startswith("postgresql://"):
+            return "postgresql+asyncpg://" + url[len("postgresql://") :]
+        return url
 
     @property
     def is_production(self) -> bool:

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, CheckCircle2, ChevronLeft, Database, KeyRound, ShieldCheck } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, ChevronLeft, Database, KeyRound, ShieldCheck } from "lucide-react";
 
 import { BrandMark } from "@/components/ui/BrandMark";
 import { RateNote } from "@/components/ui/RateNote";
@@ -9,6 +9,16 @@ import { serverFetch } from "@/lib/api";
 import { faDigits } from "@/lib/format";
 import { breadcrumbLd, jsonLd } from "@/lib/seo";
 import type { Product, Rate } from "@/lib/types";
+
+type HealthDeep = {
+  status: "ok" | "degraded";
+  checks: {
+    database?: { ok: boolean };
+    cache?: { ok: boolean; backend?: string };
+    rates?: { ok: boolean; source?: string; stale?: boolean };
+    payments?: { ok: boolean; mode?: string };
+  };
+};
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +29,19 @@ export const metadata: Metadata = {
 };
 
 export default async function StatusPage() {
-  const [products, rate] = await Promise.all([serverFetch<Product[]>("/products"), serverFetch<Rate>("/rates")]);
+  const [products, rate, health] = await Promise.all([
+    serverFetch<Product[]>("/products"),
+    serverFetch<Rate>("/rates"),
+    serverFetch<HealthDeep>("/healthz/deep"),
+  ]);
   const items = products ?? [];
   const totalStock = items.reduce((sum, p) => sum + p.stock, 0);
+  const apiReachable = health !== null;
+  const allOk = apiReachable && health.status === "ok";
+  const dbOk = apiReachable && Boolean(health.checks.database?.ok);
+  const cacheOk = apiReachable && Boolean(health.checks.cache?.ok);
+  const payOk = apiReachable && Boolean(health.checks.payments?.ok);
+  const payMode = health?.checks.payments?.mode === "mock" ? "آزمایشی" : payOk ? "فعال" : "اختلال";
 
   const ld = breadcrumbLd([
     { name: "خانه", path: "/" },
@@ -42,9 +62,13 @@ export default async function StatusPage() {
 
       <header className="glass-strong rim mt-6 flex flex-col gap-5 rounded-[32px] p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full bg-mint/14 px-3.5 py-1.5 text-xs font-bold text-mint">
-            <CheckCircle2 className="size-4" aria-hidden />
-            همه سیستم‌ها فعال و عملیاتی
+          <p
+            className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold ${
+              allOk ? "bg-mint/14 text-mint" : "bg-amber/14 text-amber"
+            }`}
+          >
+            {allOk ? <CheckCircle2 className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
+            {allOk ? "همه سیستم‌ها فعال و عملیاتی" : apiReachable ? "برخی سرویس‌ها نیاز به بررسی دارند" : "ارتباط با سرور برقرار نشد"}
           </p>
           <h1 className="mt-4 text-[length:var(--text-display-s)] font-extrabold leading-[1.28] text-ink">
             وضعیت زنده سرویس‌ها
@@ -61,9 +85,9 @@ export default async function StatusPage() {
 
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
         {[
-          { icon: Activity, label: "تحویل آنی سفارش", status: "فعال" },
-          { icon: KeyRound, label: "صندوق کد ورود OTP", status: "فعال" },
-          { icon: Database, label: "درگاه پرداخت و کیف پول", status: "فعال" },
+          { icon: Activity, label: "پایگاه داده و تحویل آنی", ok: dbOk, status: dbOk ? "فعال" : "اختلال" },
+          { icon: KeyRound, label: "کش و سرویس OTP", ok: cacheOk, status: cacheOk ? "فعال" : "اختلال" },
+          { icon: Database, label: "درگاه پرداخت و کیف پول", ok: payOk, status: payMode },
         ].map((sys) => (
           <div key={sys.label} className="surface flex items-center justify-between gap-3 rounded-[22px] p-5">
             <span className="flex items-center gap-3">
@@ -72,7 +96,7 @@ export default async function StatusPage() {
               </span>
               <span className="text-sm font-bold text-ink">{sys.label}</span>
             </span>
-            <StatusPill tone="mint" dot>
+            <StatusPill tone={sys.ok ? "mint" : "rose"} dot>
               {sys.status}
             </StatusPill>
           </div>

@@ -17,14 +17,26 @@ export async function POST(req: NextRequest) {
     if (!res.ok) {
       return NextResponse.json({ detail: data.detail ?? "ثبت‌نام ناموفق بود" }, { status: res.status });
     }
-    const out = NextResponse.json({ user: data.user });
+    const out = NextResponse.json({
+      user: data.user,
+      welcome_promo_code: data.welcome_promo_code ?? null,
+    });
     out.cookies.set(TOKEN_COOKIE, data.access_token, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24 * 30,
+      maxAge: 60 * 60,
     });
+    if (data.refresh_token) {
+      out.cookies.set("hoosh_refresh", data.refresh_token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
     return out;
   } catch {
     return NextResponse.json({ detail: "سرویس در دسترس نیست" }, { status: 502 });

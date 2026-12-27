@@ -16,15 +16,24 @@ os.environ.setdefault("API_URL", "http://localhost:8000")
 os.environ.setdefault("REFERRAL_REWARD_IRR", "50000")
 os.environ.setdefault("RESERVATION_TTL_SECONDS", "900")
 
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+from app.core.cache import cache
 from app.core.db import Base, get_session
 from app.main import app as fastapi_app
 from app.models import Plan, Product
 from app.services import inventory
+
+
+@pytest.fixture(autouse=True)
+def _reset_cache():
+    cache._memory.clear()
+    yield
+    cache._memory.clear()
 
 
 @pytest_asyncio.fixture

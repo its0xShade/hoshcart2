@@ -4,6 +4,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import cache
 from app.core.db import get_session
 from app.core.security import decode_access_token
 from app.models import User
@@ -20,9 +21,14 @@ async def get_current_user(
     payload = decode_access_token(credentials.credentials)
     if not payload or not payload.get("sub"):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="توکن نامعتبر است")
+    jti = payload.get("jti")
+    if jti and await cache.get(f"jwt:revoked:{jti}"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="نشست شما منقضی شده است")
     user = await session.get(User, payload["sub"])
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="کاربر پیدا نشد")
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="حساب کاربری شما مسدود شده است")
     return user
 
 
@@ -35,7 +41,13 @@ async def get_optional_user(
     payload = decode_access_token(credentials.credentials)
     if not payload or not payload.get("sub"):
         return None
-    return await session.get(User, payload["sub"])
+    jti = payload.get("jti")
+    if jti and await cache.get(f"jwt:revoked:{jti}"):
+        return None
+    user = await session.get(User, payload["sub"])
+    if user is None or not user.is_active:
+        return None
+    return user
 
 
 async def require_admin(user: User = Depends(get_current_user)) -> User:

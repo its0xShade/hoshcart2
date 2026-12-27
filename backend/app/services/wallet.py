@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import User, WalletTransaction
@@ -38,9 +38,14 @@ async def debit(
 ) -> WalletTransaction:
     if amount <= 0:
         raise ValueError("Debit amount must be positive")
-    if (user.wallet_balance or 0) < amount:
+    result = await session.execute(
+        update(User)
+        .where(User.id == user.id, User.wallet_balance >= amount)
+        .values(wallet_balance=User.wallet_balance - amount)
+    )
+    if result.rowcount != 1:
         raise InsufficientBalance()
-    user.wallet_balance -= amount
+    await session.refresh(user, attribute_names=["wallet_balance"])
     tx = WalletTransaction(user_id=user.id, amount=-amount, kind=kind, reference=reference, description=description)
     session.add(tx)
     return tx

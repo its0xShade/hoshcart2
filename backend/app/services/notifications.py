@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html import escape
 from typing import Any
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -15,7 +15,16 @@ from app.services.email import send_email
 
 logger = logging.getLogger(__name__)
 
-EMAIL_KINDS = {"order_paid", "renewal_reminder", "renewal_confirmed", "replacement_requested", "support_reply"}
+EMAIL_KINDS = {
+    "order_paid",
+    "renewal_reminder",
+    "renewal_confirmed",
+    "replacement_requested",
+    "support_reply",
+    "password_reset",
+    "email_verify",
+    "back_in_stock",
+}
 
 
 def enqueue(
@@ -88,6 +97,14 @@ def render_text(kind: str, payload: dict[str, Any]) -> str:
             "🧾 سفارش جدید\n"
             f"محصول: {payload.get('product_name', '')} — {payload.get('plan_name', '')}\n"
             f"مبلغ: {payload.get('amount_irr', 0):,} ریال"
+        )
+    if kind == "live_order_feed":
+        kind_label = "تمدید اشتراک" if payload.get("is_renewal") else "خرید جدید"
+        return (
+            "⚡ سفارش جدید تحویل آنی شد!\n"
+            f"محصول: {payload.get('product_name', '')} — {payload.get('plan_name', '')}\n"
+            f"نوع: {kind_label}\n"
+            "وضعیت: تحویل خودکار ✅"
         )
     return payload.get("text", "اعلان جدید")
 
@@ -219,6 +236,54 @@ def render_email(kind: str, payload: dict[str, Any]) -> tuple[str, str, str]:
         )
         return subject, text, html
 
+    if kind == "password_reset":
+        reset_url = str(payload.get("reset_url", ""))
+        subject = "بازیابی رمز عبور هوش کارت"
+        text = (
+            "سلام!\n\nبرای تنظیم رمز عبور جدید در هوش کارت روی لینک زیر کلیک کنید:\n"
+            f"{reset_url}\n\nاگر این درخواست از طرف شما نبوده، این ایمیل را نادیده بگیرید.\n\nهوش کارت"
+        )
+        html = _email_layout(
+            title="بازیابی رمز عبور",
+            intro="درخواست تغییر رمز عبور برای حساب شما ثبت شد. برای تنظیم رمز جدید از دکمه زیر استفاده کنید.",
+            rows=[("اعتبار لینک", f"{payload.get('ttl_minutes', 30)} دقیقه")],
+            cta_label="تنظیم رمز عبور جدید",
+            cta_url=reset_url,
+            footer=footer,
+        )
+        return subject, text, html
+
+    if kind == "email_verify":
+        verify_url = str(payload.get("verify_url", ""))
+        subject = "تأیید ایمیل حساب هوش کارت"
+        text = (
+            "سلام!\n\nبرای تأیید ایمیل خود در هوش کارت روی لینک زیر کلیک کنید:\n"
+            f"{verify_url}\n\nهوش کارت"
+        )
+        html = _email_layout(
+            title="تأیید ایمیل",
+            intro="برای افزایش امنیت حساب کاربری و دریافت اعلان‌های مهم، ایمیل خود را تأیید کنید.",
+            rows=[("اعتبار لینک", f"{payload.get('ttl_hours', 24)} ساعت")],
+            cta_label="تأیید ایمیل",
+            cta_url=verify_url,
+            footer=footer,
+        )
+        return subject, text, html
+
+    if kind == "back_in_stock":
+        product_url = f"{get_settings().frontend_url.rstrip('/')}/products/{payload.get('slug', '')}"
+        subject = f"{product} دوباره موجود شد!"
+        text = f"سلام!\n\nاکانت {product} هم‌اکنون موجود و آماده تحویل آنی است:\n{product_url}\n\nهوش کارت"
+        html = _email_layout(
+            title="موجودی شارژ شد!",
+            intro=f"اکانت {product} که منتظرش بودید دوباره موجود شده و آماده تحویل آنی است.",
+            rows=[("محصول", product)],
+            cta_label="مشاهده و خرید",
+            cta_url=product_url,
+            footer=footer,
+        )
+        return subject, text, html
+
     text = render_text(kind, payload)
     return "اعلان هوش کارت", text, _email_layout("اعلان هوش کارت", text, [], None, None, footer)
 
@@ -237,27 +302,62 @@ async def send_telegram_message(chat_id: int | str, text: str) -> bool:
         return False
 
 
+MAX_RETRIES = 5
+
+
 async def process_pending(session: AsyncSession, limit: int = 50) -> int:
+    now = datetime.now(UTC)
     result = await session.execute(
-        select(Notification).where(Notification.status == "pending").order_by(Notification.created_at).limit(limit)
+        select(Notification)
+        .where(
+            Notification.status == "pending",
+            or_(Notification.next_retry_at.is_(None), Notification.next_retry_at <= now),
+        )
+        .order_by(Notification.created_at)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
     )
     notifications = list(result.scalars().all())
     sent = 0
     for notification in notifications:
         user = await session.get(User, notification.user_id) if notification.user_id else None
-        chat_id = notification.telegram_id if notification.telegram_id is not None else (user.telegram_id if user else None)
+        chat_id = (
+            notification.telegram_id
+            if notification.telegram_id is not None
+            else (
+                notification.payload.get("chat_id")
+                if notification.kind == "live_order_feed"
+                else (user.telegram_id if user else None)
+            )
+        )
         email = notification.email or (user.email if user else None)
         text = render_text(notification.kind, notification.payload)
         delivered = False
+        error_reason: str | None = None
         if chat_id is not None and await send_telegram_message(chat_id, text):
             delivered = True
+        elif chat_id is not None:
+            error_reason = "telegram_delivery_failed"
         if email and notification.kind in EMAIL_KINDS:
             subject, body_text, html = render_email(notification.kind, notification.payload)
             if await send_email(email, subject, body_text, html):
                 delivered = True
-        notification.status = "sent" if delivered else "failed"
-        notification.sent_at = datetime.now(UTC)
+            elif not error_reason:
+                error_reason = "email_delivery_failed"
         if delivered:
+            notification.status = "sent"
+            notification.sent_at = now
+            notification.next_retry_at = None
+            notification.last_error = None
             sent += 1
+        else:
+            notification.attempts = (notification.attempts or 0) + 1
+            notification.last_error = (error_reason or "no_delivery_channel")[:400]
+            if notification.attempts >= MAX_RETRIES:
+                notification.status = "failed"
+                notification.next_retry_at = None
+            else:
+                backoff_minutes = 2 ** notification.attempts
+                notification.next_retry_at = now + timedelta(minutes=backoff_minutes)
     await session.commit()
     return sent

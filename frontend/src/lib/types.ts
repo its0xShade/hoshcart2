@@ -1,12 +1,15 @@
 export type User = {
   id: string;
   email: string | null;
+  phone?: string | null;
   telegram_id: number | null;
   telegram_username: string | null;
   first_name: string | null;
   wallet_balance: number;
   referral_code: string;
   is_admin: boolean;
+  is_active?: boolean;
+  email_verified?: boolean;
   created_at: string;
   orders_count?: number;
   total_spent_irr?: number;

@@ -58,11 +58,11 @@ export function Reveal({
 
   return (
     <MotionTag
-      initial={{ opacity: 0, y: 24, scale: 0.985 }}
+      initial={false}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.12 }}
       transition={{
-        duration: 0.65,
+        duration: 0.55,
         delay: delay / 1000,
         ease: [0.16, 1, 0.3, 1],
       }}

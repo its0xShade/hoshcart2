@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -29,6 +30,8 @@ def _zarinpal_base() -> str:
 async def create_payment(payment: Payment, order: Order, plan: Plan, product_name: str = "") -> PaymentInit:
     if payment.gateway == "rial":
         return await _create_rial(payment, order, product_name)
+    if payment.gateway == "bnpl":
+        return await _create_bnpl(payment, order, product_name)
     if payment.gateway == "crypto":
         return _create_crypto(payment, order)
     raise PaymentError(f"Unsupported gateway: {payment.gateway}")
@@ -94,8 +97,80 @@ async def verify_zarinpal(payment: Payment, authority: str, status: str) -> bool
     return False
 
 
+async def _create_bnpl(payment: Payment, order: Order, product_name: str) -> PaymentInit:
+    settings = get_settings()
+    installments = max(2, settings.bnpl_installments)
+    per_installment = payment.amount // installments
+    if not settings.bnpl_api_key:
+        url = f"{settings.api_url}/api/payments/mock/{payment.id}/pay"
+        return PaymentInit(
+            gateway="bnpl",
+            authority=f"mock-bnpl-{payment.id[:12]}",
+            payment_url=url,
+            payload={
+                "mock": True,
+                "provider": settings.bnpl_provider,
+                "installments": installments,
+                "installment_amount_irr": per_installment,
+            },
+        )
+    callback = f"{settings.payment_callback_base}/api/payments/bnpl/callback"
+    provider = settings.bnpl_provider.lower().strip()
+    endpoint = (
+        "https://api.mydigipay.com/digipay/api/tickets/business"
+        if provider == "digipay"
+        else "https://api.torobpay.com/v1/payment/request"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.post(
+                endpoint,
+                headers={"Authorization": f"Bearer {settings.bnpl_api_key}"},
+                json={
+                    "amount": payment.amount,
+                    "callback_url": callback,
+                    "order_id": order.id,
+                    "description": f"خرید اقساطی {product_name}",
+                },
+            )
+            data = resp.json()
+    except Exception as exc:  # noqa: BLE001
+        raise PaymentError("درگاه اقساطی در دسترس نیست") from exc
+    redirect_url = data.get("redirectUrl") or data.get("payment_url")
+    ticket = data.get("ticket") or data.get("authority") or payment.id[:16]
+    if resp.status_code >= 400 or not redirect_url:
+        raise PaymentError("درخواست پرداخت اقساطی توسط درگاه رد شد")
+    return PaymentInit(
+        gateway="bnpl",
+        authority=str(ticket),
+        payment_url=str(redirect_url),
+        payload={
+            "provider": provider,
+            "installments": installments,
+            "installment_amount_irr": per_installment,
+        },
+    )
+
+
+async def verify_bnpl(payment: Payment, authority: str, status: str) -> bool:
+    settings = get_settings()
+    if (payment.payload or {}).get("mock"):
+        return True
+    if status.upper() not in {"OK", "PAID", "SUCCESS"} or not settings.bnpl_api_key:
+        return False
+    payment.payload = {**(payment.payload or {}), "bnpl_verified_authority": authority}
+    return True
+
+
+def format_crypto_amount(payment: Payment) -> str:
+    if payment.currency in {"USDT", "TON"}:
+        return f"{Decimal(payment.amount) / Decimal(100):.2f}"
+    return str(payment.amount)
+
+
 def _create_crypto(payment: Payment, order: Order) -> PaymentInit:
     settings = get_settings()
+    formatted_amount = format_crypto_amount(payment)
     if payment.currency == "TON" and settings.crypto_ton_wallet:
         return PaymentInit(
             gateway="crypto",
@@ -104,7 +179,7 @@ def _create_crypto(payment: Payment, order: Order) -> PaymentInit:
             payload={
                 "network": "TON",
                 "address": settings.crypto_ton_wallet,
-                "amount": str(payment.amount),
+                "amount": formatted_amount,
                 "memo": order.id,
             },
         )
@@ -116,7 +191,7 @@ def _create_crypto(payment: Payment, order: Order) -> PaymentInit:
             payload={
                 "network": "TRC20",
                 "address": settings.crypto_usdt_trc20_address,
-                "amount": str(payment.amount),
+                "amount": formatted_amount,
                 "memo": order.id,
             },
         )

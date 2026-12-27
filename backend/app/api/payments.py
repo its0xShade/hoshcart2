@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hmac
+from decimal import Decimal, InvalidOperation
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
@@ -34,9 +36,13 @@ def _frontend_base(request: Request) -> str:
 
 
 @router.get("/payments/{payment_id}", response_model=PaymentOut)
-async def get_payment(payment_id: str, session: AsyncSession = Depends(get_session)) -> PaymentOut:
+async def get_payment(
+    payment_id: str,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> PaymentOut:
     payment = await session.get(Payment, payment_id)
-    if payment is None:
+    if payment is None or (payment.user_id != user.id and not user.is_admin):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="پرداخت پیدا نشد")
     return PaymentOut.model_validate(payment)
 
@@ -79,10 +85,30 @@ async def zarinpal_callback(
     return RedirectResponse(f"{settings.frontend_url}/orders/{payment.order_id}?failed=1", status_code=302)
 
 
+@router.get("/payments/bnpl/callback")
+async def bnpl_callback(
+    authority: str = "",
+    status: str = "",
+    session: AsyncSession = Depends(get_session),
+) -> RedirectResponse:
+    settings = get_settings()
+    payment = await session.scalar(select(Payment).where(Payment.authority == authority))
+    if payment is None:
+        raise HTTPException(status_code=404, detail="تراکنش اقساطی پیدا نشد")
+    verified = await payments_service.verify_bnpl(payment, authority, status)
+    if verified:
+        await orders_service.mark_paid(session, payment, reference=authority)
+        return RedirectResponse(f"{settings.frontend_url}/orders/{payment.order_id}?paid=1", status_code=302)
+    payment.status = "failed"
+    await session.commit()
+    return RedirectResponse(f"{settings.frontend_url}/orders/{payment.order_id}?failed=1", status_code=302)
+
+
 class CryptoWebhookIn(BaseModel):
     payment_id: str
     tx_hash: str
     amount: str | None = None
+    currency: str | None = None
 
 
 @router.post("/payments/webhook/crypto")
@@ -92,13 +118,44 @@ async def crypto_webhook(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     settings = get_settings()
-    if not settings.crypto_webhook_secret or x_crypto_secret != settings.crypto_webhook_secret:
+    if (
+        not settings.crypto_webhook_secret
+        or not x_crypto_secret
+        or not hmac.compare_digest(x_crypto_secret, settings.crypto_webhook_secret)
+    ):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="امضای وب‌هوک نامعتبر است")
+    tx_hash = payload.tx_hash.strip()
+    if not tx_hash:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="شناسه تراکنش نامعتبر است")
     payment = await session.get(Payment, payload.payment_id)
     if payment is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="پرداخت پیدا نشد")
-    payment.payload = {**(payment.payload or {}), "tx_hash": payload.tx_hash}
-    await orders_service.mark_paid(session, payment, reference=payload.tx_hash)
+
+    # Reject replayed tx_hash across different payments
+    existing_payments = (
+        await session.execute(select(Payment).where(Payment.id != payment.id, Payment.status == "paid"))
+    ).scalars().all()
+    if any((p.payload or {}).get("tx_hash") == tx_hash for p in existing_payments):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این تراکنش قبلاً ثبت شده است")
+
+    if payload.currency and payload.currency.upper() != payment.currency.upper():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="ارز پرداختی با سفارش مطابقت ندارد")
+
+    if payload.amount is not None:
+        try:
+            paid_amount = Decimal(payload.amount)
+        except InvalidOperation as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="مبلغ پرداختی نامعتبر است") from exc
+        expected = (
+            Decimal(payment.amount) / Decimal(100)
+            if payment.currency in {"USDT", "TON"}
+            else Decimal(payment.amount)
+        )
+        if paid_amount < expected:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="مبلغ پرداختی کمتر از مبلغ سفارش است")
+
+    payment.payload = {**(payment.payload or {}), "tx_hash": tx_hash}
+    await orders_service.mark_paid(session, payment, reference=tx_hash)
     return {"ok": True}
 
 

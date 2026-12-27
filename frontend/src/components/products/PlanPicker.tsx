@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check, CreditCard, ShieldCheck, Wallet, Zap } from "lucide-react";
+import { Check, CreditCard, KeyRound, ShieldCheck, Tag, Wallet, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -10,10 +10,13 @@ import { api, ApiError } from "@/lib/api";
 import { faDigits, formatToman, formatUsd, usdFromIrr } from "@/lib/format";
 import type { Plan, Rate, User } from "@/lib/types";
 
-type Method = "rial" | "crypto" | "wallet";
+type Method = "rial" | "bnpl" | "crypto" | "wallet";
+
+const BNPL_MIN_IRR = 10_000_000;
 
 const methods: { id: Method; title: string; subtitle: string; icon: typeof CreditCard }[] = [
   { id: "rial", title: "پرداخت ریالی", subtitle: "درگاه امن زرین‌پال", icon: CreditCard },
+  { id: "bnpl", title: "پرداخت اقساطی (۴ قسطه)", subtitle: "بدون ضامن با دیجی‌پی / ترب‌پی", icon: Tag },
   { id: "crypto", title: "پرداخت کریپتو", subtitle: "USDT (TRC20) یا TON", icon: Zap },
   { id: "wallet", title: "کیف پول هوش کارت", subtitle: "پرداخت آنی از موجودی", icon: Wallet },
 ];
@@ -42,6 +45,9 @@ export function PlanPicker({
   const defaultPlan = useMemo(() => available.find((p) => p.stock > 0) ?? available[0], [available]);
   const [planId, setPlanId] = useState<string>(defaultPlan?.id ?? "");
   const [method, setMethod] = useState<Method>("rial");
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; discount_irr: number; final_price_irr: number } | null>(null);
+  const [promoLoading, setPromoLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const planRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const methodRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -61,23 +67,55 @@ export function PlanPicker({
   }, [available, slug]);
 
   const selected = available.find((p) => p.id === planId) ?? defaultPlan;
+  const effectivePriceIrr = appliedPromo ? appliedPromo.final_price_irr : (selected?.price_irr ?? 0);
+  const bnplOk = effectivePriceIrr >= BNPL_MIN_IRR;
   const bestValueId = useMemo(() => {
     if (available.length < 2) return null;
     return [...available].sort((a, b) => a.price_irr / a.duration_days - b.price_irr / b.duration_days)[0]?.id ?? null;
   }, [available]);
 
-  const walletOk = user ? user.wallet_balance >= (selected?.price_irr ?? 0) : false;
+  const walletOk = user ? user.wallet_balance >= effectivePriceIrr : false;
+
+  useEffect(() => {
+    try {
+      const welcome = localStorage.getItem("hoosh-welcome-promo");
+      if (welcome && !promoInput) setPromoInput(welcome);
+    } catch {
+      /* ignore */
+    }
+  }, [promoInput]);
 
   useEffect(() => {
     if (method === "wallet" && !walletOk) setMethod("rial");
-  }, [method, walletOk]);
+    if (method === "bnpl" && !bnplOk) setMethod("rial");
+  }, [method, walletOk, bnplOk]);
 
   function choosePlan(id: string) {
     setPlanId(id);
+    setAppliedPromo(null);
     try {
       sessionStorage.setItem(STORAGE_PREFIX + slug, id);
     } catch {
       /* storage may be unavailable */
+    }
+  }
+
+  async function applyPromo() {
+    if (!selected || !promoInput.trim()) return;
+    setPromoLoading(true);
+    try {
+      const res = await api.validatePromo(promoInput.trim(), selected.id);
+      setAppliedPromo({
+        code: res.code,
+        discount_irr: res.discount_irr,
+        final_price_irr: res.final_price_irr,
+      });
+      toast(`کد تخفیف ${res.code} اعمال شد`, "success");
+    } catch (error) {
+      setAppliedPromo(null);
+      toast(error instanceof ApiError ? error.message : "کد تخفیف معتبر نیست", "error");
+    } finally {
+      setPromoLoading(false);
     }
   }
 
@@ -134,7 +172,14 @@ export function PlanPicker({
     }
     setLoading(true);
     try {
-      const result = await api.createOrder(selected.id, method);
+      const result = await api.createOrder(selected.id, method, undefined, appliedPromo?.code);
+      if (appliedPromo) {
+        try {
+          localStorage.removeItem("hoosh-welcome-promo");
+        } catch {
+          /* ignore */
+        }
+      }
       if (result.payment?.payment_url) {
         window.location.href = result.payment.payment_url;
         return;
@@ -159,6 +204,21 @@ export function PlanPicker({
 
   return (
     <div id="buy-box" className="glass-strong rim scroll-mt-28 rounded-[28px] p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        <span className="inline-flex items-center gap-1 rounded-full bg-mint/12 px-2.5 py-1 text-[11px] font-bold text-mint">
+          <Zap className="size-3" aria-hidden />
+          تحویل آنی ۰–۶۰ ثانیه
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-ice/12 px-2.5 py-1 text-[11px] font-bold text-ice">
+          <KeyRound className="size-3" aria-hidden />
+          OTP زنده در داشبورد
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-semibold text-ink-muted">
+          <ShieldCheck className="size-3 text-mint" aria-hidden />
+          گارانتی کامل دوره
+        </span>
+      </div>
+
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-ink">انتخاب پلن</h2>
         <span className="text-xs text-ink-faint">{faDigits(available.length)} پلن فعال</span>
@@ -242,7 +302,8 @@ export function PlanPicker({
       <div className="mt-3 space-y-2" role="radiogroup" aria-label="روش پرداخت">
         {methods.map((item, index) => {
           const active = method === item.id;
-          const disabled = item.id === "wallet" && !walletOk;
+          const disabled = (item.id === "wallet" && !walletOk) || (item.id === "bnpl" && !bnplOk);
+          const installmentIrr = Math.floor(effectivePriceIrr / 4);
           return (
             <button
               key={item.id}
@@ -275,12 +336,18 @@ export function PlanPicker({
                   <span className="mt-0.5 block text-xs text-ink-faint">
                     {item.id === "wallet" && user
                       ? `موجودی: ${formatToman(user.wallet_balance)} تومان`
-                      : item.subtitle}
+                      : item.id === "bnpl"
+                        ? bnplOk
+                          ? `۴ قسط ماهانه ${formatToman(installmentIrr)} تومان بدون ضامن`
+                          : `برای خرید بالای ${formatToman(BNPL_MIN_IRR)} تومان`
+                        : item.subtitle}
                   </span>
                 </span>
               </span>
               {item.id === "wallet" && !walletOk ? (
                 <span className="shrink-0 text-xs font-medium text-amber">موجودی ناکافی</span>
+              ) : item.id === "bnpl" && !bnplOk ? (
+                <span className="shrink-0 text-xs font-medium text-ink-faint">ناموجود زیر ۱ میلیون</span>
               ) : active ? (
                 <Check className="size-4 shrink-0 text-ice" aria-hidden />
               ) : null}
@@ -289,20 +356,38 @@ export function PlanPicker({
         })}
       </div>
 
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--separator)] pt-5">
+      <div className="mt-5 flex gap-2">
+        <input
+          type="text"
+          dir="ltr"
+          value={promoInput}
+          onChange={(e) => setPromoInput(e.target.value)}
+          placeholder="کد تخفیف (اختیاری)"
+          className="field h-11 flex-1 text-left font-mono text-sm"
+        />
+        <Button type="button" variant="secondary" onClick={applyPromo} loading={promoLoading} className="h-11 px-4">
+          اعمال
+        </Button>
+      </div>
+
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--separator)] pt-5">
         <span className="text-sm text-ink-muted">مبلغ قابل پرداخت</span>
         <span className="text-left">
           <span className="tabular block text-2xl font-extrabold text-ink">
-            {formatToman(selected.price_irr)} <span className="text-sm font-medium text-ink-muted">تومان</span>
+            {formatToman(effectivePriceIrr)} <span className="text-sm font-medium text-ink-muted">تومان</span>
           </span>
-          {selectedDiscount > 0 ? (
+          {appliedPromo ? (
+            <span className="mt-0.5 block text-xs font-semibold text-mint">
+              {formatToman(appliedPromo.discount_irr)} تومان تخفیف ({appliedPromo.code})
+            </span>
+          ) : selectedDiscount > 0 ? (
             <span className="mt-0.5 block text-xs font-semibold text-mint">
               {faDigits(selectedDiscount)}٪ تخفیف نسبت به قیمت قبل
             </span>
           ) : null}
           {rate ? (
             <span className="tabular mt-0.5 block text-xs text-ink-faint">
-              معادل {formatUsd(usdFromIrr(selected.price_irr, rate.usd_toman))} دلار یا USDT
+              معادل {formatUsd(usdFromIrr(effectivePriceIrr, rate.usd_toman))} دلار یا USDT
             </span>
           ) : null}
         </span>

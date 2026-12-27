@@ -1,30 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 import { PaymentPoller } from "@/components/orders/PaymentPoller";
+import { ReservationTimer } from "@/components/orders/ReservationTimer";
+import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { serverFetch } from "@/lib/api";
+import { getToken } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "پرداخت کریپتو", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 type PaymentInfo = {
   id: string;
+  order_id?: string | null;
   status: string;
   amount: number;
   currency: string;
+  created_at?: string;
   payload: { network?: string; address?: string; amount?: string; memo?: string };
 };
 
 export default async function CryptoPayPage({ params }: { params: Promise<{ paymentId: string }> }) {
   const { paymentId } = await params;
-  const payment = await serverFetch<PaymentInfo>(`/payments/${paymentId}`);
+  const token = await getToken();
+  if (!token) redirect(`/login?next=${encodeURIComponent(`/pay/crypto/${paymentId}`)}`);
+  const payment = await serverFetch<PaymentInfo>(`/payments/${paymentId}`, { token });
   if (!payment) notFound();
   const info = payment.payload ?? {};
   const paid = payment.status === "paid";
+  const displayAmount =
+    info.amount ??
+    (["USDT", "TON"].includes(payment.currency)
+      ? (payment.amount / 100).toFixed(2)
+      : String(payment.amount));
 
   return (
     <div className="mx-auto max-w-xl px-5 pb-16 pt-28 sm:pt-36">
@@ -40,6 +52,12 @@ export default async function CryptoPayPage({ params }: { params: Promise<{ paym
           مبلغ را دقیقاً به آدرس زیر ارسال کنید. پس از تأیید تراکنش، سفارش به‌صورت خودکار تحویل داده می‌شود.
         </p>
 
+        {!paid && payment.created_at ? (
+          <div className="mt-4">
+            <ReservationTimer createdAt={payment.created_at} />
+          </div>
+        ) : null}
+
         <dl className="mt-6 space-y-2.5">
           <div className="rounded-[18px] bg-[var(--surface-2)] p-4">
             <dt className="text-xs text-ink-faint">شبکه</dt>
@@ -48,8 +66,8 @@ export default async function CryptoPayPage({ params }: { params: Promise<{ paym
           <div className="rounded-[18px] bg-[var(--surface-2)] p-4">
             <dt className="text-xs text-ink-faint">مبلغ ({payment.currency})</dt>
             <dd className="ltr-isolate mt-1 flex items-center justify-between gap-3 font-mono text-lg font-bold text-ink">
-              <span>{info.amount ?? payment.amount}</span>
-              <CopyButton value={String(info.amount ?? payment.amount)} label="کپی" />
+              <span>{displayAmount}</span>
+              <CopyButton value={displayAmount} label="کپی" />
             </dd>
           </div>
           <div className="rounded-[18px] bg-[var(--surface-2)] p-4">
@@ -79,13 +97,29 @@ export default async function CryptoPayPage({ params }: { params: Promise<{ paym
           به‌صورت خودکار بررسی می‌کند.
         </p>
 
-        <Link
-          href="/dashboard/orders"
-          className="mt-6 inline-flex h-11 items-center gap-2 text-sm font-semibold text-ice"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          بازگشت به سفارش‌ها
-        </Link>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          {paid && payment.order_id ? (
+            <Button href={`/orders/${payment.order_id}`}>
+              مشاهده و تحویل اکانت
+              <ArrowLeft className="size-4" aria-hidden />
+            </Button>
+          ) : null}
+          {!paid && info.network === "TON" && info.address ? (
+            <Button
+              variant="secondary"
+              href={`ton://transfer/${info.address}${info.memo ? `?text=${encodeURIComponent(info.memo)}` : ""}`}
+            >
+              بازکردن در کیف پول TON
+            </Button>
+          ) : null}
+          <Link
+            href="/dashboard/orders"
+            className="inline-flex h-11 items-center gap-2 text-sm font-semibold text-ice"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            بازگشت به سفارش‌ها
+          </Link>
+        </div>
       </div>
     </div>
   );

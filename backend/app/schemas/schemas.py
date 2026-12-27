@@ -55,15 +55,48 @@ class LinkTelegramIn(BaseModel):
     hash: str
 
 
+class RefreshIn(BaseModel):
+    refresh_token: str
+
+
+class LogoutIn(BaseModel):
+    refresh_token: str | None = None
+
+
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordIn(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class VerifyEmailIn(BaseModel):
+    token: str
+
+
+class GoogleAuthIn(BaseModel):
+    id_token: str
+    referral_code: str | None = Field(default=None, max_length=16)
+
+
+class UserStatusIn(BaseModel):
+    is_active: bool
+
+
 class UserOut(ORMModel):
     id: str
     email: str | None
+    phone: str | None = None
     telegram_id: int | None
     telegram_username: str | None
     first_name: str | None
     wallet_balance: int
     referral_code: str
     is_admin: bool
+    is_active: bool = True
+    email_verified: bool = False
     created_at: datetime
     orders_count: int = 0
     total_spent_irr: int = 0
@@ -71,8 +104,28 @@ class UserOut(ORMModel):
 
 class TokenOut(BaseModel):
     access_token: str
+    refresh_token: str | None = None
     token_type: str = "bearer"
     user: UserOut
+    welcome_promo_code: str | None = None
+
+
+class MobileOtpRequestIn(BaseModel):
+    phone: str = Field(min_length=10, max_length=20)
+
+
+class MobileOtpRequestOut(BaseModel):
+    ok: bool = True
+    phone: str
+    ttl_seconds: int
+    dev_code: str | None = None
+
+
+class MobileOtpVerifyIn(BaseModel):
+    phone: str = Field(min_length=10, max_length=20)
+    code: str = Field(min_length=4, max_length=10)
+    first_name: str | None = Field(default=None, max_length=120)
+    referral_code: str | None = Field(default=None, max_length=16)
 
 
 # ── Catalog ───────────────────────────────────────────────────────────
@@ -106,23 +159,26 @@ class ProductOut(ORMModel):
 
 
 # ── Orders ────────────────────────────────────────────────────────────
-PaymentMethod = Literal["rial", "crypto", "wallet"]
+PaymentMethod = Literal["rial", "crypto", "wallet", "bnpl"]
 
 
 class OrderCreateIn(BaseModel):
     plan_id: str
     payment_method: PaymentMethod = "rial"
     renewal_of_order_id: str | None = None
+    promo_code: str | None = Field(default=None, max_length=40)
 
 
 class PaymentOut(ORMModel):
     id: str
+    order_id: str | None = None
     gateway: str
     kind: str
     amount: int
     currency: str
     status: str
     payment_url: str | None
+    payload: dict[str, Any] = {}
     created_at: datetime
 
 
@@ -133,6 +189,9 @@ class OrderOut(ORMModel):
     currency: str
     amount_irr: int
     amount_usdt: Decimal
+    discount_irr: int = 0
+    promo_code: str | None = None
+    auto_renew: bool = False
     plan_id: str
     created_at: datetime
     paid_at: datetime | None

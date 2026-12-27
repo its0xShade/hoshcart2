@@ -3,8 +3,19 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Eye, EyeOff, LockKeyhole, Mail, Send, ShieldCheck, User as UserIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  Check,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LockKeyhole,
+  Mail,
+  Send,
+  ShieldCheck,
+  Smartphone,
+  User as UserIcon,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -34,6 +45,12 @@ export function AuthForm({
   const router = useRouter();
   const { toast } = useToast();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [channel, setChannel] = useState<"mobile" | "email">("mobile");
+  const [phone, setPhone] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpTimer, setOtpTimer] = useState(0);
+  const [devCode, setDevCode] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -43,6 +60,82 @@ export function AuthForm({
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
 
   const strength = useMemo(() => getPasswordStrength(password), [password]);
+
+  useEffect(() => {
+    if (otpTimer <= 0) return;
+    const id = setInterval(() => setOtpTimer((t) => Math.max(0, t - 1)), 1000);
+    return () => clearInterval(id);
+  }, [otpTimer]);
+
+  function finishAuth(welcomeCode?: string | null) {
+    if (welcomeCode) {
+      try {
+        localStorage.setItem("hoosh-welcome-promo", welcomeCode);
+      } catch {
+        /* ignore */
+      }
+      toast(`خوش آمدید! کد تخفیف اولین خرید شما: ${welcomeCode}`, "success");
+    } else {
+      toast(mode === "login" ? "خوش آمدید!" : "حساب شما با موفقیت ساخته شد", "success");
+    }
+    router.push(next);
+    router.refresh();
+  }
+
+  async function requestOtp(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/mobile/request", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phone: phone.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.detail === "string" ? data.detail : "ارسال کد ناموفق بود");
+        return;
+      }
+      setPhone(data.phone ?? phone.trim());
+      setOtpSent(true);
+      setOtpTimer(data.ttl_seconds ?? 180);
+      setDevCode(data.dev_code ?? null);
+      toast("کد تایید پیامکی ارسال شد", "success");
+    } catch {
+      setError("ارتباط با سرور برقرار نشد");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function verifyOtp(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/mobile/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          phone: phone.trim(),
+          code: otpCode.trim(),
+          first_name: firstName.trim() || undefined,
+          referral_code: referral || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.detail === "string" ? data.detail : "کد تایید نامعتبر است");
+        return;
+      }
+      finishAuth(data.welcome_promo_code);
+    } catch {
+      setError("ارتباط با سرور برقرار نشد");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -69,9 +162,7 @@ export function AuthForm({
         setError(typeof data.detail === "string" ? data.detail : "عملیات ناموفق بود");
         return;
       }
-      toast(mode === "login" ? "خوش آمدید!" : "حساب شما با موفقیت ساخته شد", "success");
-      router.push(next);
-      router.refresh();
+      finishAuth(data.welcome_promo_code);
     } catch {
       setError("ارتباط با سرور برقرار نشد");
     } finally {
@@ -141,7 +232,124 @@ export function AuthForm({
         </div>
       ) : null}
 
-      <form onSubmit={submit} className="mt-6 space-y-4">
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setChannel("mobile");
+            setError(null);
+          }}
+          className={`flex h-10 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all ${
+            channel === "mobile"
+              ? "bg-ice/15 text-ice ring-1 ring-ice/35"
+              : "bg-[var(--surface-2)] text-ink-muted hover:text-ink"
+          }`}
+        >
+          <Smartphone className="size-3.5" aria-hidden />
+          شماره موبایل (پیامک)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setChannel("email");
+            setError(null);
+          }}
+          className={`flex h-10 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-all ${
+            channel === "email"
+              ? "bg-ice/15 text-ice ring-1 ring-ice/35"
+              : "bg-[var(--surface-2)] text-ink-muted hover:text-ink"
+          }`}
+        >
+          <Mail className="size-3.5" aria-hidden />
+          ایمیل و رمز عبور
+        </button>
+      </div>
+
+      {channel === "mobile" ? (
+        !otpSent ? (
+          <form onSubmit={requestOtp} className="mt-5 space-y-4">
+            <Input
+              label="شماره موبایل"
+              name="phone"
+              type="tel"
+              required
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="09123456789"
+              autoComplete="tel"
+              className="text-left font-mono"
+              startIcon={<Smartphone className="size-[18px]" />}
+              style={{ paddingLeft: 46 }}
+            />
+            {error ? (
+              <p className="rounded-[14px] bg-rose/10 px-4 py-3 text-sm text-rose" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" loading={loading} size="lg" className="w-full">
+              ارسال کد تایید ۶ رقمی
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={verifyOtp} className="mt-5 space-y-4">
+            <div className="flex items-center justify-between rounded-[14px] bg-[var(--surface-2)] px-3.5 py-2.5 text-xs">
+              <span className="text-ink-muted">
+                کد ارسال‌شده به <span className="ltr-isolate font-mono font-bold text-ink">{phone}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setOtpSent(false);
+                  setOtpCode("");
+                  setError(null);
+                }}
+                className="font-semibold text-ice hover:underline"
+              >
+                تغییر شماره
+              </button>
+            </div>
+            {devCode ? (
+              <p className="rounded-[12px] bg-mint/12 px-3.5 py-2 text-xs font-medium text-mint">
+                کد آزمایشی توسعه: <span className="ltr-isolate font-mono font-bold">{devCode}</span>
+              </p>
+            ) : null}
+            <Input
+              label="کد تایید"
+              name="otp"
+              type="text"
+              inputMode="numeric"
+              required
+              dir="ltr"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              placeholder="123456"
+              autoComplete="one-time-code"
+              className="text-center font-mono tracking-[0.3em]"
+              startIcon={<KeyRound className="size-[18px]" />}
+              style={{ paddingLeft: 46 }}
+            />
+            {error ? (
+              <p className="rounded-[14px] bg-rose/10 px-4 py-3 text-sm text-rose" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" loading={loading} size="lg" className="w-full">
+              تایید و ورود آنی
+            </Button>
+            <div className="text-center text-xs text-ink-muted">
+              {otpTimer > 0 ? (
+                <span>ارسال مجدد تا {otpTimer} ثانیه دیگر</span>
+              ) : (
+                <button type="button" onClick={requestOtp} className="font-semibold text-ice hover:underline">
+                  ارسال مجدد کد تایید
+                </button>
+              )}
+            </div>
+          </form>
+        )
+      ) : (
+      <form onSubmit={submit} className="mt-5 space-y-4">
         {mode === "register" ? (
           <Input
             label="نام (اختیاری)"
@@ -231,6 +439,7 @@ export function AuthForm({
           {mode === "login" ? "ورود به حساب" : "ثبت‌نام و ادامه خرید"}
         </Button>
       </form>
+      )}
 
       {botUsername ? (
         <div className="mt-5 border-t border-[var(--separator)] pt-5">

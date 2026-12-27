@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, Search, Users } from "lucide-react";
+import { BadgeCheck, Ban, CheckCircle2, RefreshCw, Search, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -26,6 +26,20 @@ export function UsersManager() {
       setLoading(false);
     }
   }, [toast]);
+
+  const toggleStatus = useCallback(
+    async (user: User) => {
+      const next = user.is_active === false;
+      try {
+        const updated = await api.adminSetUserStatus(user.id, next);
+        setUsers((prev) => prev.map((item) => (item.id === user.id ? { ...item, is_active: updated.is_active } : item)));
+        toast(next ? "حساب کاربر فعال شد" : "حساب کاربر مسدود شد", "success");
+      } catch (error) {
+        toast(error instanceof ApiError ? error.message : "تغییر وضعیت کاربر ناموفق بود", "error");
+      }
+    },
+    [toast],
+  );
 
   useEffect(() => {
     void load();
@@ -88,14 +102,23 @@ export function UsersManager() {
                 <th className="px-4 py-3 font-medium">سفارش‌ها</th>
                 <th className="px-4 py-3 font-medium">مجموع خرید</th>
                 <th className="px-4 py-3 font-medium">نقش</th>
+                <th className="px-4 py-3 font-medium">وضعیت</th>
                 <th className="px-4 py-3 font-medium">عضویت</th>
+                <th className="px-4 py-3 font-medium">عملیات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--separator)]">
-              {filtered.map((user) => (
+              {filtered.map((user) => {
+                const active = user.is_active !== false;
+                return (
                 <tr key={user.id} className="transition-colors hover:bg-[var(--surface-2)]">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-ink">{user.first_name || "بدون نام"}</p>
+                    <p className="flex items-center gap-1.5 font-semibold text-ink">
+                      <span>{user.first_name || "بدون نام"}</span>
+                      {user.email_verified ? (
+                        <BadgeCheck className="size-3.5 text-mint" aria-label="ایمیل تأییدشده" />
+                      ) : null}
+                    </p>
                     <p className="ltr-isolate mt-0.5 text-left text-xs text-ink-faint" dir="ltr">
                       {user.email ?? "ثبت نشده"}
                     </p>
@@ -117,9 +140,28 @@ export function UsersManager() {
                   <td className="px-4 py-3">
                     <StatusPill tone={user.is_admin ? "ice" : "muted"}>{user.is_admin ? "ادمین" : "کاربر"}</StatusPill>
                   </td>
+                  <td className="px-4 py-3">
+                    <StatusPill tone={active ? "mint" : "rose"}>{active ? "فعال" : "مسدود"}</StatusPill>
+                  </td>
                   <td className="px-4 py-3 text-ink-faint">{formatDateTime(user.created_at)}</td>
+                  <td className="px-4 py-3">
+                    <Button variant="ghost" size="sm" onClick={() => void toggleStatus(user)}>
+                      {active ? (
+                        <>
+                          <Ban className="size-3.5" aria-hidden />
+                          مسدودسازی
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="size-3.5" aria-hidden />
+                          فعال‌سازی
+                        </>
+                      )}
+                    </Button>
+                  </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -71,4 +71,24 @@ class Cache:
         return current
 
 
+    async def ping(self) -> bool:
+        if self._redis is not None:
+            try:
+                return bool(await self._redis.ping())
+            except Exception:
+                return False
+        return True
+
+    async def acquire_lock(self, key: str, ttl: int = 55) -> bool:
+        if self._redis is not None:
+            return bool(await self._redis.set(key, "1", nx=True, ex=ttl))
+        if self._mem_get(key) is not None:
+            return False
+        self._memory[key] = ("1", time.monotonic() + ttl)
+        return True
+
+    async def release_lock(self, key: str) -> None:
+        await self.delete(key)
+
+
 cache = Cache()

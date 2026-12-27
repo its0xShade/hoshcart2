@@ -79,3 +79,41 @@ async def test_other_user_cannot_access_order(client, catalog, auth_headers):
     assert r.status_code == 404
     r = await client.get(f"/api/orders/{order_id}/credentials", headers=other)
     assert r.status_code == 400
+
+
+def test_crypto_payment_amount_formats_cents_as_decimal(monkeypatch):
+    from app.core.config import get_settings
+    from app.models import Order, Payment
+    from app.services import payments as payments_service
+
+    monkeypatch.setenv("CRYPTO_USDT_TRC20_ADDRESS", "TTestAddress123456789")
+    get_settings.cache_clear()
+    try:
+        payment = Payment(id="pay-123456789012", gateway="crypto", amount=2050, currency="USDT")
+        order = Order(id="order-1", user_id="user-1", plan_id="plan-1")
+        init = payments_service._create_crypto(payment, order)
+        assert init.payload["amount"] == "20.50"
+    finally:
+        get_settings.cache_clear()
+
+
+async def test_renew_reminders_handles_naive_sqlite_datetime(session, catalog, auth_headers, client):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import Order
+    from app.services import orders as orders_service
+
+    r = await client.post("/api/orders", json={"plan_id": catalog["plan_id"], "payment_method": "rial"}, headers=auth_headers)
+    order_id = r.json()["order"]["id"]
+    payment_id = r.json()["payment"]["id"]
+    await client.get(f"/api/payments/mock/{payment_id}/pay", follow_redirects=False)
+
+    order = await session.get(Order, order_id)
+    assert order is not None
+    # Simulate naive UTC datetime as returned by SQLite
+    order.expires_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=1)
+    order.renewal_reminder_sent_at = None
+    await session.commit()
+
+    queued = await orders_service.renew_reminders(session)
+    assert queued == 1

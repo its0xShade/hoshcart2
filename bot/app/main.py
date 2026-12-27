@@ -65,7 +65,16 @@ async def run_webhook(bot: Bot, dp: Dispatcher) -> None:
 
     app.on_startup.append(on_startup)
     app.on_shutdown.append(on_shutdown)
-    web.run_app(app, host="0.0.0.0", port=settings.port)
+
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, host="0.0.0.0", port=settings.port)
+    await site.start()
+    logger.info("Webhook server listening on 0.0.0.0:%s", settings.port)
+    try:
+        await asyncio.Event().wait()
+    finally:
+        await runner.cleanup()
 
 
 async def run_polling(bot: Bot, dp: Dispatcher) -> None:

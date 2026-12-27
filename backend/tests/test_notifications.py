@@ -131,8 +131,9 @@ async def test_process_pending_email_only_and_failure(session_factory, monkeypat
         await s.commit()
         count = await notifications.process_pending(s)
         assert count == 0
-        row = await s.scalar(select(Notification).where(Notification.status == "failed"))
+        row = await s.scalar(select(Notification).where(Notification.status == "pending", Notification.attempts == 1))
         assert row is not None
+        assert row.next_retry_at is not None
 
 
 async def test_renew_reminders_enqueues_email_and_renew_url(client, catalog, auth_headers, session_factory):

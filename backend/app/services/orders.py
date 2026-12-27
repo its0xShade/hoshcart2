@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.models import InventoryItem, Order, Payment, Plan, Product, User
-from app.services import inventory, notifications, payments, referral, vault, wallet
+from app.services import inventory, notifications, payments, promos, referral, vault, wallet
 from app.services.wallet import InsufficientBalance
 
 
@@ -36,6 +36,7 @@ async def create_order(
     payment_method: str,
     *,
     renewal_of_order_id: str | None = None,
+    promo_code: str | None = None,
 ) -> tuple[Order, Payment | None]:
     settings = get_settings()
     if not plan.is_active:
@@ -51,19 +52,43 @@ async def create_order(
         if renewal_source.plan_id != plan.id:
             raise OrderError("پلن تمدید باید با سفارش قبلی یکسان باشد")
 
+    discount_irr = 0
+    applied_promo_code: str | None = None
+    applied_promo_id: str | None = None
+    final_price_irr = plan.price_irr
+    if promo_code:
+        try:
+            promo_obj, discount_irr, final_price_irr = await promos.validate_promo(session, promo_code, plan)
+        except promos.PromoError as exc:
+            raise OrderError(str(exc)) from exc
+        applied_promo_code = promo_obj.code
+        applied_promo_id = promo_obj.id
+
+    if payment_method == "bnpl":
+        if not settings.bnpl_enabled:
+            raise OrderError("پرداخت اقساطی در حال حاضر غیرفعال است")
+        if final_price_irr < settings.bnpl_min_irr:
+            min_toman = settings.bnpl_min_irr // 10
+            raise OrderError(f"حداقل مبلغ برای خرید اقساطی {min_toman:,} تومان است")
+
     currency = "USDT" if payment_method == "crypto" else "IRR"
     order = Order(
         user_id=user.id,
         plan_id=plan.id,
         payment_method=payment_method,
         currency=currency,
-        amount_irr=plan.price_irr,
+        amount_irr=final_price_irr,
         amount_usdt=plan.price_usdt,
+        discount_irr=discount_irr,
+        promo_code=applied_promo_code,
         status="pending_payment",
         renewal_of_order_id=renewal_of_order_id,
     )
     session.add(order)
     await session.flush()
+
+    if applied_promo_id is not None:
+        await promos.consume_promo(session, applied_promo_id)
 
     if renewal_source is not None:
         order.inventory_item_id = renewal_source.inventory_item_id
@@ -74,23 +99,24 @@ async def create_order(
         order.inventory_item_id = item.id
 
     if payment_method == "wallet":
-        try:
-            await wallet.debit(
-                session,
-                user,
-                plan.price_irr,
-                kind="purchase",
-                reference=order.id,
-                description=f"خرید {plan.name}",
-            )
-        except InsufficientBalance as exc:
-            raise OrderError("موجودی کیف پول کافی نیست") from exc
+        if final_price_irr > 0:
+            try:
+                await wallet.debit(
+                    session,
+                    user,
+                    final_price_irr,
+                    kind="purchase",
+                    reference=order.id,
+                    description=f"خرید {plan.name}",
+                )
+            except InsufficientBalance as exc:
+                raise OrderError("موجودی کیف پول کافی نیست") from exc
         payment = Payment(
             order_id=order.id,
             user_id=user.id,
             gateway="wallet",
             kind="order",
-            amount=plan.price_irr,
+            amount=final_price_irr,
             currency="IRR",
             status="pending",
         )
@@ -99,15 +125,20 @@ async def create_order(
         await mark_paid(session, payment, reference="wallet")
         return order, payment
 
-    if payment_method == "rial":
-        amount, pay_currency = plan.price_irr, "IRR"
+    if payment_method == "bnpl":
+        amount, pay_currency = final_price_irr, "IRR"
+        gateway = "bnpl"
+    elif payment_method == "rial":
+        amount, pay_currency = final_price_irr, "IRR"
+        gateway = "rial"
     else:
         amount, pay_currency = int(plan.price_usdt * 100), "USDT"
+        gateway = "crypto"
 
     payment = Payment(
         order_id=order.id,
         user_id=user.id,
-        gateway="rial" if payment_method == "rial" else "crypto",
+        gateway=gateway,
         kind="order",
         amount=amount,
         currency=pay_currency,
@@ -199,6 +230,18 @@ async def mark_paid(session: AsyncSession, payment: Payment, *, reference: str |
             user_id=order.user_id,
             email=buyer_email,
         )
+
+    if settings.telegram_live_feed_chat_id:
+        notifications.enqueue(
+            session,
+            "live_order_feed",
+            {
+                "chat_id": settings.telegram_live_feed_chat_id,
+                "product_name": product.name if product else "",
+                "plan_name": plan.name if plan else "",
+                "is_renewal": bool(order.renewal_of_order_id),
+            },
+        )
     else:
         notifications.enqueue(
             session,
@@ -210,6 +253,18 @@ async def mark_paid(session: AsyncSession, payment: Payment, *, reference: str |
             },
             user_id=order.user_id,
             email=buyer_email,
+        )
+
+    if settings.telegram_live_feed_chat_id:
+        notifications.enqueue(
+            session,
+            "live_order_feed",
+            {
+                "chat_id": settings.telegram_live_feed_chat_id,
+                "product_name": product.name if product else "",
+                "plan_name": plan.name if plan else "",
+                "is_renewal": bool(order.renewal_of_order_id),
+            },
         )
     if settings.telegram_admin_chat_id:
         notifications.enqueue(
@@ -323,7 +378,7 @@ async def renew_reminders(session: AsyncSession) -> int:
         plan = await session.get(Plan, order.plan_id)
         product = await session.get(Product, plan.product_id) if plan else None
         buyer = await session.get(User, order.user_id)
-        expires_at = order.expires_at
+        expires_at = _as_utc(order.expires_at)
         days_left = max(0, (expires_at - now).days) if expires_at else 0
         notifications.enqueue(
             session,
@@ -344,3 +399,35 @@ async def renew_reminders(session: AsyncSession) -> int:
     if count:
         await session.commit()
     return count
+
+
+async def process_auto_renewals(session: AsyncSession) -> int:
+    now = _now()
+    horizon = now + timedelta(hours=24)
+    rows = (
+        await session.execute(
+            select(Order)
+            .where(
+                Order.status == "delivered",
+                Order.auto_renew.is_(True),
+                Order.expires_at.is_not(None),
+                Order.expires_at <= horizon,
+                Order.expires_at > now,
+            )
+            .limit(50)
+        )
+    ).scalars().all()
+    renewed = 0
+    for order in rows:
+        user = await session.get(User, order.user_id)
+        plan = await session.get(Plan, order.plan_id)
+        if user is None or plan is None or not plan.is_active:
+            continue
+        if (user.wallet_balance or 0) < plan.price_irr:
+            continue
+        try:
+            await create_order(session, user, plan, "wallet", renewal_of_order_id=order.id)
+            renewed += 1
+        except Exception:  # noqa: BLE001
+            continue
+    return renewed

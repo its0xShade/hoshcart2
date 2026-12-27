@@ -23,8 +23,17 @@ export async function POST(req: NextRequest) {
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24 * 30,
+      maxAge: 60 * 60,
     });
+    if (data.refresh_token) {
+      out.cookies.set("hoosh_refresh", data.refresh_token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+      });
+    }
     return out;
   } catch {
     return NextResponse.json({ detail: "سرویس در دسترس نیست" }, { status: 502 });
