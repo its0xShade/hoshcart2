@@ -166,7 +166,7 @@ export function FinderQuiz({ products }: { products: Product[] }) {
               <button
                 type="button"
                 onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
-                className="mt-6 inline-flex h-10 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink"
+                className="mt-6 mb-10 inline-flex h-10 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink lg:mb-0"
               >
                 <ArrowRight className="size-4" aria-hidden />
                 مرحله قبل

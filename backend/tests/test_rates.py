@@ -48,3 +48,9 @@ def test_parse_rate_payloads():
     assert rates._parse_rate("not a dict") is None
     assert rates.irr_to_usd(690000, 100000) == 0.69
     assert rates.irr_to_usd(690000, 0) == 0.0
+
+
+def test_parse_tgju_html():
+    sample = '<span data-col="info.last_trade.PDrCotVal">2,854,100</span>'
+    assert rates._parse_tgju_html(sample) == 285410
+    assert rates._parse_tgju_html("<div>no price</div>") is None

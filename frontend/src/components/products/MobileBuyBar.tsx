@@ -1,10 +1,26 @@
 "use client";
 
 import { ArrowDown } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { formatToman } from "@/lib/format";
 
 export function MobileBuyBar({ priceIrr, label = "انتخاب پلن" }: { priceIrr: number; label?: string }) {
+  const [buyBoxVisible, setBuyBoxVisible] = useState(false);
+
+  useEffect(() => {
+    const target = document.getElementById("buy-box");
+    if (!target || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setBuyBoxVisible(entry.isIntersecting),
+      { threshold: 0.15 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  if (buyBoxVisible) return null;
+
   return (
     <div className="glass-strong fixed inset-x-3 bottom-3 z-[280] mx-auto flex max-w-md items-center justify-between gap-3 rounded-full p-2 ps-5 lg:hidden">
       <div>

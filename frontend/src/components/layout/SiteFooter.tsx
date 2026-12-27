@@ -28,7 +28,7 @@ const trustLinks = [
 
 export function SiteFooter() {
   return (
-    <footer className="relative mt-24 border-t border-[var(--separator)] pb-28 lg:pb-0">
+    <footer className="relative mt-24 border-t border-[var(--separator)] pb-36 lg:pb-0">
       <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8">
         <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div>

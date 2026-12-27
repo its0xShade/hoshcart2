@@ -56,6 +56,7 @@ export function AuthForm({
   const [showPassword, setShowPassword] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
 
@@ -80,6 +81,32 @@ export function AuthForm({
     }
     router.push(next);
     router.refresh();
+  }
+
+  async function requestPasswordReset() {
+    if (!email.trim()) {
+      setError("ابتدا ایمیل خود را وارد کنید تا لینک بازیابی ارسال شود");
+      return;
+    }
+    setError(null);
+    setForgotLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(typeof data.detail === "string" ? data.detail : "ارسال ایمیل بازیابی ناموفق بود");
+        return;
+      }
+      toast("اگر ایمیل ثبت شده باشد، لینک بازیابی ارسال شد", "success");
+    } catch {
+      setError("ارتباط با سرور برقرار نشد");
+    } finally {
+      setForgotLoading(false);
+    }
   }
 
   async function requestOtp(event: React.FormEvent) {
@@ -378,9 +405,21 @@ export function AuthForm({
         />
 
         <div className="space-y-2">
-          <label htmlFor="auth-password" className="block text-sm font-medium text-ink-muted">
-            رمز عبور
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="auth-password" className="block text-sm font-medium text-ink-muted">
+              رمز عبور
+            </label>
+            {mode === "login" ? (
+              <button
+                type="button"
+                onClick={requestPasswordReset}
+                disabled={forgotLoading}
+                className="text-xs font-medium text-ice hover:underline disabled:opacity-50"
+              >
+                {forgotLoading ? "در حال ارسال..." : "فراموشی رمز عبور؟"}
+              </button>
+            ) : null}
+          </div>
           <div className="relative">
             <span
               className="pointer-events-none absolute top-1/2 start-4 flex -translate-y-1/2 items-center text-ink-faint"

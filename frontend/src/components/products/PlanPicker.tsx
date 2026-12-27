@@ -359,11 +359,11 @@ export function PlanPicker({
       <div className="mt-5 flex gap-2">
         <input
           type="text"
-          dir="ltr"
+          dir="auto"
           value={promoInput}
           onChange={(e) => setPromoInput(e.target.value)}
           placeholder="کد تخفیف (اختیاری)"
-          className="field h-11 flex-1 text-left font-mono text-sm"
+          className="field h-11 flex-1 text-sm placeholder:text-right"
         />
         <Button type="button" variant="secondary" onClick={applyPromo} loading={promoLoading} className="h-11 px-4">
           اعمال

@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     usd_toman_rate: int = 95000
     rate_source: str = "auto"
     rate_api_url: str = ""
-    rate_cache_ttl_seconds: int = 600
+    rate_cache_ttl_seconds: int = 1200
 
     smtp_host: str = ""
     smtp_port: int = 587
