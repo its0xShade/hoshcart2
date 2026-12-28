@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check, CreditCard, KeyRound, ShieldCheck, Tag, Wallet, Zap } from "lucide-react";
+import { Check, CreditCard, Headset, KeyRound, ShieldCheck, Tag, Wallet, X, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -48,6 +48,7 @@ export function PlanPicker({
   const [promoInput, setPromoInput] = useState("");
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discount_irr: number; final_price_irr: number } | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const planRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const methodRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -170,6 +171,11 @@ export function PlanPicker({
       toast("موجودی کیف پول کافی نیست", "error");
       return;
     }
+    setConfirmOpen(true);
+  }
+
+  async function confirmOrder() {
+    if (!selected) return;
     setLoading(true);
     try {
       const result = await api.createOrder(selected.id, method, undefined, appliedPromo?.code);
@@ -184,6 +190,7 @@ export function PlanPicker({
         window.location.href = result.payment.payment_url;
         return;
       }
+      setConfirmOpen(false);
       toast("سفارش ثبت شد", "success");
       router.push(`/orders/${result.order.id}`);
     } catch (error) {
@@ -400,13 +407,95 @@ export function PlanPicker({
       <ul className="mt-5 space-y-2 text-[13px] text-ink-muted">
         <li className="flex items-center gap-2">
           <ShieldCheck className="size-4 shrink-0 text-mint" aria-hidden />
-          گارانتی تعویض در طول دوره اشتراک
+          ضمانت تعویض در کل دوره + بازگشت وجه تا ۲۴ ساعت
         </li>
         <li className="flex items-center gap-2">
           <Zap className="size-4 shrink-0 text-ice" aria-hidden />
           تحویل آنی بلافاصله پس از تأیید پرداخت
         </li>
+        <li className="flex items-center gap-2 pt-1">
+          <Headset className="size-4 shrink-0 text-ink-faint" aria-hidden />
+          <a href="/contact" className="text-xs font-medium text-ink-muted underline decoration-[var(--separator-strong)] underline-offset-4 hover:text-ink">
+            سوالی درباره این پلن دارید؟ گفتگو با پشتیبانی
+          </a>
+        </li>
       </ul>
+
+      {confirmOpen ? (
+        <div
+          className="fixed inset-0 z-[500] flex items-end justify-center bg-black/45 p-3 backdrop-blur-sm sm:items-center sm:p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label="تایید نهایی سفارش"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !loading) setConfirmOpen(false);
+          }}
+        >
+          <div className="sheet-blur rim sheet-up w-full max-w-md rounded-[30px] p-6">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-lg font-extrabold text-ink">تایید نهایی سفارش</h3>
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                disabled={loading}
+                aria-label="بستن"
+                className="press grid size-9 place-items-center rounded-full bg-[var(--surface-2)] text-ink-muted hover:text-ink"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-3 rounded-[20px] bg-[var(--surface-2)] p-4 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">پلن انتخابی</span>
+                <span className="font-bold text-ink">{selected.name} ({faDigits(selected.duration_days)} روز)</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">روش پرداخت</span>
+                <span className="font-semibold text-ink">{methods.find((m) => m.id === method)?.title}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">تحویل</span>
+                <span className="font-semibold text-mint">آنی و خودکار (۰ تا ۶۰ ثانیه)</span>
+              </div>
+              {appliedPromo ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-ink-muted">تخفیف ({appliedPromo.code})</span>
+                  <span className="tabular font-semibold text-mint">
+                    −{formatToman(appliedPromo.discount_irr)} تومان
+                  </span>
+                </div>
+              ) : null}
+              <div className="flex items-center justify-between gap-2 border-t border-[var(--separator)] pt-3">
+                <span className="font-bold text-ink">مبلغ نهایی</span>
+                <span className="tabular text-lg font-extrabold text-ink">
+                  {formatToman(effectivePriceIrr)} <span className="text-xs font-medium text-ink-muted">تومان</span>
+                </span>
+              </div>
+              {method === "bnpl" ? (
+                <p className="text-xs text-ice">
+                  پرداخت در ۴ قسط ماهانه حدود {formatToman(Math.floor(effectivePriceIrr / 4))} تومان بدون ضامن.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="mt-5 flex gap-2.5">
+              <Button onClick={confirmOrder} loading={loading} size="lg" className="flex-1">
+                تایید و رفتن به پرداخت
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                disabled={loading}
+                onClick={() => setConfirmOpen(false)}
+              >
+                انصراف
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -15,7 +15,7 @@ import {
   Smartphone,
   User as UserIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -61,6 +61,45 @@ export function AuthForm({
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
 
   const strength = useMemo(() => getPasswordStrength(password), [password]);
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const digits = useMemo(() => Array.from({ length: 6 }, (_, i) => otpCode[i] ?? ""), [otpCode]);
+
+  function toAsciiDigits(raw: string) {
+    return raw
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+      .replace(/\D/g, "");
+  }
+
+  function handleOtpChange(index: number, raw: string) {
+    const clean = toAsciiDigits(raw);
+    if (!clean) {
+      const nextArr = [...digits];
+      nextArr[index] = "";
+      setOtpCode(nextArr.join(""));
+      return;
+    }
+    if (clean.length > 1) {
+      const merged = clean.slice(0, 6);
+      setOtpCode(merged);
+      otpRefs.current[Math.min(5, merged.length - 1)]?.focus();
+      return;
+    }
+    const nextArr = [...digits];
+    nextArr[index] = clean;
+    setOtpCode(nextArr.join(""));
+    if (index < 5) otpRefs.current[index + 1]?.focus();
+  }
+
+  function handleOtpKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Backspace" && !digits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  }
 
   useEffect(() => {
     if (otpTimer <= 0) return;
@@ -342,21 +381,28 @@ export function AuthForm({
                 کد آزمایشی توسعه: <span className="ltr-isolate font-mono font-bold">{devCode}</span>
               </p>
             ) : null}
-            <Input
-              label="کد تایید"
-              name="otp"
-              type="text"
-              inputMode="numeric"
-              required
-              dir="ltr"
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value)}
-              placeholder="123456"
-              autoComplete="one-time-code"
-              className="text-center font-mono tracking-[0.3em]"
-              startIcon={<KeyRound className="size-[18px]" />}
-              style={{ paddingLeft: 46 }}
-            />
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-ink-muted">کد تایید ۶ رقمی</label>
+              <div className="grid grid-cols-6 gap-2" dir="ltr">
+                {digits.map((digit, index) => (
+                  <input
+                    key={index}
+                    ref={(el) => {
+                      otpRefs.current[index] = el;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={index === 0 ? "one-time-code" : "off"}
+                    maxLength={6}
+                    value={digit}
+                    onChange={(e) => handleOtpChange(index, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                    aria-label={`رقم ${index + 1} کد تایید`}
+                    className="field h-13 px-0 text-center font-mono text-lg font-extrabold"
+                  />
+                ))}
+              </div>
+            </div>
             {error ? (
               <p className="rounded-[14px] bg-rose/10 px-4 py-3 text-sm text-rose" role="alert">
                 {error}

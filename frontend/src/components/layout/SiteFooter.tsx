@@ -1,7 +1,15 @@
 import Link from "next/link";
-import { Send, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { CreditCard, Send, ShieldCheck, Sparkles, Tag, Wallet, Zap } from "lucide-react";
 
 import { Logo } from "@/components/ui/Logo";
+
+const paymentBadges = [
+  { label: "زرین‌پال / شتاب", icon: CreditCard },
+  { label: "۴ قسطه بدون ضامن", icon: Tag },
+  { label: "USDT (TRC20)", icon: Zap },
+  { label: "TON", icon: Sparkles },
+  { label: "کیف پول هوش‌کارت", icon: Wallet },
+];
 
 const shopLinks = [
   { href: "/products", label: "همه محصولات" },
@@ -93,7 +101,27 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-[var(--separator)] pt-6 text-[13px] text-ink-faint sm:flex-row sm:items-center sm:justify-between">
+        <div className="glass mt-10 flex flex-col gap-4 rounded-[24px] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-bold text-ink">روش‌های پرداخت امن و تحویل خودکار</p>
+            <p className="mt-0.5 text-xs text-ink-faint">
+              پشتیبانی ۲۴ ساعته · ضمانت تعویض در کل دوره اشتراک · بازگشت وجه تا ۲۴ ساعت در صورت عدم تحویل
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {paymentBadges.map((item) => (
+              <span
+                key={item.label}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-semibold text-ink-muted"
+              >
+                <item.icon className="size-3.5 text-ice" aria-hidden />
+                {item.label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col gap-3 border-t border-[var(--separator)] pt-6 text-[13px] text-ink-faint sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Intl.DateTimeFormat("fa-IR", { year: "numeric" }).format(new Date())} هوش کارت. همه حقوق محفوظ است.
           </p>
