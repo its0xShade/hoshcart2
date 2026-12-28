@@ -100,7 +100,7 @@ export function CatalogGrid({
               id="catalog-sort"
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="field h-12 w-full cursor-pointer appearance-none bg-none sm:w-52"
+              className="field h-12 w-full cursor-pointer appearance-none sm:w-52"
               style={{ paddingInlineStart: 38 }}
             >
               <option value="default">پیشنهاد هوش کارت</option>
