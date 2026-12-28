@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Vazirmatn } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { AmbientBackground } from "@/components/layout/AmbientBackground";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { HideOnAuth } from "@/components/layout/HideOnAuth";
@@ -10,7 +11,6 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SupportFab } from "@/components/layout/SupportFab";
 import { ThemeScript } from "@/components/theme/ThemeScript";
 import { ToastProvider } from "@/components/ui/Toast";
-import { getCurrentUser } from "@/lib/auth";
 import { siteUrl } from "@/lib/seo";
 
 import "./globals.css";
@@ -60,8 +60,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const user = await getCurrentUser();
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="fa"
@@ -85,19 +84,21 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           رفتن به محتوای اصلی
         </a>
-        <ToastProvider>
-          <HideOnAuth>
-            <SiteHeader user={user} />
-          </HideOnAuth>
-          <main id="main" tabIndex={-1} className="relative outline-none">
-            {children}
-          </main>
-          <HideOnAuth>
-            <SiteFooter />
-          </HideOnAuth>
-          <BottomTabBar user={user} />
-          <SupportFab />
-        </ToastProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <HideOnAuth>
+              <SiteHeader />
+            </HideOnAuth>
+            <main id="main" tabIndex={-1} className="relative outline-none">
+              {children}
+            </main>
+            <HideOnAuth>
+              <SiteFooter />
+            </HideOnAuth>
+            <BottomTabBar />
+            <SupportFab />
+          </ToastProvider>
+        </AuthProvider>
       </body>
     </html>
   );

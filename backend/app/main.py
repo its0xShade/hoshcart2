@@ -4,8 +4,9 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
 
 from app.api.router import api_router
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     allowed_origins = settings.cors_origin_list or (
         [] if settings.is_production else ["http://localhost:3000"]
     )
+    app.add_middleware(GZipMiddleware, minimum_size=500)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
@@ -63,6 +65,28 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    _PUBLIC_CACHE_PREFIXES = (
+        "/api/products",
+        "/api/rates",
+        "/api/blog/posts",
+        "/api/blog/categories",
+        "/api/compare",
+    )
+
+    @app.middleware("http")
+    async def add_public_cache_headers(request: Request, call_next):
+        response = await call_next(request)
+        if (
+            request.method == "GET"
+            and response.status_code == 200
+            and "authorization" not in request.headers
+            and request.url.path.startswith(_PUBLIC_CACHE_PREFIXES)
+        ):
+            response.headers.setdefault(
+                "Cache-Control", "public, s-maxage=60, stale-while-revalidate=300"
+            )
+        return response
     app.include_router(api_router)
 
     @app.get("/healthz")

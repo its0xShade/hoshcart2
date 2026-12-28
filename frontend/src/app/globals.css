@@ -260,16 +260,16 @@
   /* ---------- Liquid Glass ---------- */
   .glass {
     background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
     border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(255, 255, 255, 0.08), var(--glass-shadow);
   }
 
   .glass-strong {
     background: var(--glass-bg-strong);
-    -webkit-backdrop-filter: blur(34px) saturate(190%);
-    backdrop-filter: blur(34px) saturate(190%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
     border: 1px solid var(--glass-border);
     box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(255, 255, 255, 0.08), var(--glass-shadow);
   }
@@ -333,8 +333,8 @@
 
   .sheet-blur {
     background: var(--glass-bg-strong);
-    -webkit-backdrop-filter: blur(34px) saturate(190%);
-    backdrop-filter: blur(34px) saturate(190%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
     border: 1px solid var(--glass-border);
     box-shadow: var(--float-shadow);
   }

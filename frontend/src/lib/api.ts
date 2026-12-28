@@ -54,7 +54,7 @@ export async function serverFetch<T>(
     const useRevalidate = !isAuth && typeof opts?.revalidate === "number";
     const res = await fetch(`${API_INTERNAL}/api${path}`, {
       headers: opts?.token ? { Authorization: `Bearer ${opts.token}` } : {},
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(5000),
       ...(useRevalidate ? { next: { revalidate: opts!.revalidate } } : { cache: "no-store" as const }),
     });
     if (!res.ok) return null;

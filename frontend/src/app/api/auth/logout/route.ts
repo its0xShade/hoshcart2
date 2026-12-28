@@ -25,5 +25,6 @@ export async function POST(req: NextRequest) {
   const out = NextResponse.json({ ok: true });
   out.cookies.set(TOKEN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
   out.cookies.set("hoosh_refresh", "", { httpOnly: true, path: "/", maxAge: 0 });
+  out.cookies.set("hoosh_logged_in", "", { httpOnly: false, path: "/", maxAge: 0 });
   return out;
 }

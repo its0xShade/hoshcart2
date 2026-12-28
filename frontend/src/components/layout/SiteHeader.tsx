@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
@@ -79,7 +80,9 @@ const mobileSections = [
   },
 ];
 
-export function SiteHeader({ user }: { user: User | null }) {
+export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
+  const { user: authUser } = useAuth();
+  const user = userProp ?? authUser;
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();

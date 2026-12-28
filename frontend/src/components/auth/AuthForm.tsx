@@ -79,6 +79,7 @@ export function AuthForm({
     } else {
       toast(mode === "login" ? "خوش آمدید!" : "حساب شما با موفقیت ساخته شد", "success");
     }
+    window.dispatchEvent(new Event("hoosh-auth-changed"));
     router.push(next);
     router.refresh();
   }

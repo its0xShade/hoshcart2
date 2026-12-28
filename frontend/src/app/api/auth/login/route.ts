@@ -25,6 +25,13 @@ export async function POST(req: NextRequest) {
       path: "/",
       maxAge: 60 * 60,
     });
+    out.cookies.set("hoosh_logged_in", "1", {
+      httpOnly: false,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
     if (data.refresh_token) {
       out.cookies.set("hoosh_refresh", data.refresh_token, {
         httpOnly: true,

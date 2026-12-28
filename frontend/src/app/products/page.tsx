@@ -18,7 +18,10 @@ type Props = { searchParams: Promise<{ q?: string }> };
 
 export default async function ProductsPage({ searchParams }: Props) {
   const { q } = await searchParams;
-  const [products, rate] = await Promise.all([serverFetch<Product[]>("/products"), serverFetch<Rate>("/rates")]);
+  const [products, rate] = await Promise.all([
+    serverFetch<Product[]>("/products", { revalidate: 60 }),
+    serverFetch<Rate>("/rates", { revalidate: 60 }),
+  ]);
   const items = products ?? [];
   const totalStock = items.reduce((sum, item) => sum + item.stock, 0);
 

@@ -4,11 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CircleUserRound, Home, Newspaper, Scale, ShoppingBag } from "lucide-react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import type { User } from "@/lib/types";
 
 const hiddenPrefixes = ["/products/", "/buy/", "/orders/", "/pay/", "/login", "/admin", "/dashboard"];
 
-export function BottomTabBar({ user }: { user: User | null }) {
+export function BottomTabBar({ user: userProp }: { user?: User | null } = {}) {
+  const { user: authUser } = useAuth();
+  const user = userProp ?? authUser;
   const pathname = usePathname();
   if (hiddenPrefixes.some((prefix) => pathname.startsWith(prefix))) return null;
 
