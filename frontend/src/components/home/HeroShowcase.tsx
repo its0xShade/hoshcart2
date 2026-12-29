@@ -133,7 +133,7 @@ export function HeroShowcase({ products, rate = null }: { products: Product[]; r
                   </p>
                   {rate ? (
                     <p className="tabular text-[11px] text-ink-faint">
-                      ≈ {formatUsd(usdFromIrr(current.min_price_irr, rate.usd_toman))} USDT
+                      ≈ {formatUsd(usdFromIrr(current.min_price_irr, rate.usd_toman))} دلار
                     </p>
                   ) : null}
                 </div>

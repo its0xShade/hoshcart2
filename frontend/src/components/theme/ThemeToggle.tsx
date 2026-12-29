@@ -63,7 +63,7 @@ export function ThemeToggle({ className = "", large = false }: { className?: str
             } ${
               active
                 ? "bg-[var(--card-bg)] text-ink shadow-[0_2px_8px_rgba(0,0,0,0.12)]"
-                : "text-ink-faint hover:text-ink"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             <option.icon className="size-4" aria-hidden />

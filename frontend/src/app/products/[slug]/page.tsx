@@ -205,7 +205,13 @@ export default async function ProductPage({ params }: Props) {
         </div>
 
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <PlanPicker plans={product.plans} user={user} slug={product.slug} rate={rate} />
+          <PlanPicker
+            plans={product.plans}
+            user={user}
+            slug={product.slug}
+            rate={rate}
+            productMeta={{ name: product.name, brand: product.brand, accent: product.accent }}
+          />
           <div className="mt-4 flex justify-center">
             <RateNote rate={rate} />
           </div>

@@ -201,7 +201,13 @@ export default async function BuyLandingPage({ params }: Props) {
         </div>
 
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <PlanPicker plans={product.plans} user={user} slug={product.slug} rate={rate} />
+          <PlanPicker
+            plans={product.plans}
+            user={user}
+            slug={product.slug}
+            rate={rate}
+            productMeta={{ name: product.name, brand: product.brand, accent: product.accent }}
+          />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-faint">
             <span className="inline-flex items-center gap-2">
               <ShieldCheck className="size-4 text-mint" aria-hidden />

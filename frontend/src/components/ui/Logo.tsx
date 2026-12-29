@@ -17,7 +17,7 @@ export function Logo({ compact = false, className = "" }: { compact?: boolean; c
         </svg>
       </span>
       {compact ? null : (
-        <span className="font-display text-[19px] font-extrabold leading-none text-ink">هوش‌کارت</span>
+        <span className="font-display text-[19px] font-extrabold leading-none text-ink">هوش کارت</span>
       )}
     </Link>
   );

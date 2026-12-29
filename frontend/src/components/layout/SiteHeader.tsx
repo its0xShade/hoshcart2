@@ -28,12 +28,16 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useCart } from "@/components/cart/CartProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { useToast } from "@/components/ui/Toast";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
-import type { User } from "@/lib/types";
+import { api } from "@/lib/api";
+import { faDigits, formatToman } from "@/lib/format";
+import type { Product, User } from "@/lib/types";
 
 type MenuGroupId = "products" | "help" | null;
 
@@ -82,6 +86,7 @@ const mobileSections = [
 
 export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
   const { user: authUser } = useAuth();
+  const { count: cartCount, hydrated: cartHydrated } = useCart();
   const user = userProp ?? authUser;
   const pathname = usePathname();
   const router = useRouter();
@@ -91,6 +96,8 @@ export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
   const [openGroup, setOpenGroup] = useState<MenuGroupId>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -142,6 +149,8 @@ export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setOpenGroup(null);
+        setAccountOpen(false);
         setSearchOpen((prev) => !prev);
       }
       if (event.key === "Escape") {
@@ -166,9 +175,31 @@ export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
 
   useEffect(() => {
     if (!searchOpen) return;
+    setOpenGroup(null);
+    setAccountOpen(false);
     const timer = setTimeout(() => searchInput.current?.focus(), 40);
+    if (!catalogLoaded) {
+      api
+        .products()
+        .then((items) => {
+          setCatalog(items);
+          setCatalogLoaded(true);
+        })
+        .catch(() => setCatalogLoaded(true));
+    }
     return () => clearTimeout(timer);
-  }, [searchOpen]);
+  }, [searchOpen, catalogLoaded]);
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const searchResults = trimmedQuery
+    ? catalog.filter(
+        (p) =>
+          p.name.toLowerCase().includes(trimmedQuery) ||
+          p.brand.toLowerCase().includes(trimmedQuery) ||
+          p.tagline.toLowerCase().includes(trimmedQuery) ||
+          p.plans.some((pl) => pl.name.toLowerCase().includes(trimmedQuery)),
+      )
+    : catalog.slice(0, 4);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -349,7 +380,11 @@ export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setSearchOpen(true)}
+              onClick={() => {
+                setOpenGroup(null);
+                setAccountOpen(false);
+                setSearchOpen(true);
+              }}
               aria-label="جستجو در محصولات (Ctrl+K)"
               className="press flex h-11 items-center gap-2 rounded-full px-3 text-ink-muted transition-colors hover:bg-[var(--surface-2)] hover:text-ink"
             >
@@ -358,6 +393,19 @@ export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
                 ⌘K
               </span>
             </button>
+
+            <Link
+              href="/cart"
+              aria-label={cartHydrated && cartCount > 0 ? `سبد خرید (${faDigits(cartCount)} عدد)` : "سبد خرید"}
+              className="press relative grid size-11 place-items-center rounded-full text-ink-muted transition-colors hover:bg-[var(--surface-2)] hover:text-ink"
+            >
+              <ShoppingBag className="size-[18px]" aria-hidden />
+              {cartHydrated && cartCount > 0 ? (
+                <span className="tabular absolute end-1.5 top-1.5 grid min-w-[18px] h-[18px] place-items-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold leading-none text-white shadow-sm">
+                  {faDigits(cartCount)}
+                </span>
+              ) : null}
+            </Link>
 
             <div className="hidden lg:block">
               <ThemeToggle />
@@ -434,7 +482,7 @@ export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
                 >
                   ورود
                 </Link>
-                <Button href="/login?mode=register&next=/products" size="sm">
+                <Button href="/products" size="sm">
                   <Sparkles className="size-4" aria-hidden />
                   شروع خرید
                 </Button>
@@ -547,7 +595,7 @@ export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
                     <Button href="/login?next=/products" variant="secondary">
                       ورود
                     </Button>
-                    <Button href="/login?mode=register&next=/products">شروع خرید</Button>
+                    <Button href="/products">شروع خرید</Button>
                   </>
                 )}
               </div>
@@ -575,33 +623,83 @@ export function SiteHeader({ user: userProp }: { user?: User | null } = {}) {
               exit={{ opacity: 0, y: -10, scale: 0.98 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               onSubmit={submitSearch}
-              className="glass-strong absolute inset-x-3 top-4 mx-auto flex max-w-xl items-center gap-2 rounded-full p-2 sm:top-24"
+              className="glass-strong absolute inset-x-3 top-4 mx-auto max-w-xl overflow-hidden rounded-[28px] sm:top-20"
               role="search"
             >
-              <Search className="ms-3 size-5 shrink-0 text-ink-faint" aria-hidden />
-              <input
-                ref={searchInput}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                type="search"
-                placeholder="جستجو در محصولات (مثلاً ChatGPT، Claude، Cursor)…"
-                aria-label="جستجو در محصولات"
-                className="h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-faint"
-              />
-              <button
-                type="submit"
-                className="press h-11 shrink-0 rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white"
-              >
-                جستجو
-              </button>
-              <button
-                type="button"
-                onClick={closeSearch}
-                aria-label="بستن جستجو"
-                className="press grid size-11 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-ink-muted"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
+              <div className="flex items-center gap-2 p-2">
+                <Search className="ms-3 size-5 shrink-0 text-ink-faint" aria-hidden />
+                <input
+                  ref={searchInput}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  type="search"
+                  placeholder="جستجو در محصولات (مثلاً ChatGPT، Claude، Cursor)…"
+                  aria-label="جستجو در محصولات"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-faint"
+                />
+                <button
+                  type="submit"
+                  className="press h-11 shrink-0 rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white"
+                >
+                  جستجو
+                </button>
+                <button
+                  type="button"
+                  onClick={closeSearch}
+                  aria-label="بستن جستجو"
+                  className="press grid size-11 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-ink-muted"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+
+              <div className="border-t border-[var(--separator)] p-2">
+                <p className="px-3 pb-1.5 pt-1 text-[11px] font-semibold text-ink-faint">
+                  {trimmedQuery ? `نتایج جستجو (${faDigits(searchResults.length)})` : "پرفروش‌ترین اکانت‌ها"}
+                </p>
+                {searchResults.length > 0 ? (
+                  <ul className="max-h-[55dvh] space-y-0.5 overflow-y-auto">
+                    {searchResults.slice(0, 6).map((product) => (
+                      <li key={product.id}>
+                        <Link
+                          href={`/products/${product.slug}`}
+                          onClick={closeSearch}
+                          className="flex items-center justify-between gap-3 rounded-[18px] px-3 py-2.5 transition-colors hover:bg-[var(--surface-2)]"
+                        >
+                          <span className="flex min-w-0 items-center gap-3">
+                            <span
+                              className="grid size-10 shrink-0 place-items-center rounded-[13px] text-white"
+                              style={{ background: product.accent }}
+                            >
+                              <BrandMark brand={product.brand} accent="#ffffff" className="size-5" />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold text-ink">
+                                <bdi dir="ltr">{product.name}</bdi>
+                              </span>
+                              <span className="mt-0.5 flex items-center gap-2 text-xs text-ink-faint">
+                                <bdi dir="ltr">{product.brand}</bdi>
+                                <span aria-hidden>·</span>
+                                <span className={product.stock > 0 ? "text-mint" : "text-ink-faint"}>
+                                  {product.stock > 0 ? `${faDigits(product.stock)} موجود` : "ناموجود"}
+                                </span>
+                              </span>
+                            </span>
+                          </span>
+                          <span className="tabular shrink-0 text-left text-xs font-bold text-ink">
+                            از {formatToman(product.min_price_irr)}
+                            <span className="ms-1 font-medium text-ink-muted">تومان</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="px-3 py-6 text-center text-sm text-ink-muted">
+                    {catalogLoaded ? "محصولی با این عبارت پیدا نشد." : "در حال بارگذاری محصولات…"}
+                  </p>
+                )}
+              </div>
             </motion.form>
           </div>
         ) : null}

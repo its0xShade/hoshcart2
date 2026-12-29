@@ -30,12 +30,14 @@ export function PlanComparisonTable({ plans, rate = null }: { plans: Plan[]; rat
               return (
                 <tr key={plan.id} className="transition-colors hover:bg-[var(--surface-2)]">
                   <td className="px-4 py-4 font-bold text-ink">
-                    {plan.name}
-                    {discount > 0 ? (
-                      <span className="ms-2 rounded-full bg-mint/14 px-2 py-0.5 text-[11px] font-bold text-mint">
-                        {faDigits(discount)}٪ تخفیف
-                      </span>
-                    ) : null}
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <span>{plan.name}</span>
+                      {discount > 0 ? (
+                        <span className="inline-block whitespace-nowrap rounded-full bg-mint/14 px-2 py-0.5 text-[11px] font-bold leading-5 text-mint">
+                          {faDigits(discount)}٪ تخفیف
+                        </span>
+                      ) : null}
+                    </span>
                   </td>
                   <td className="tabular px-4 py-4 text-ink-muted">{faDigits(plan.duration_days)} روز</td>
                   <td className="px-4 py-4">

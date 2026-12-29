@@ -70,11 +70,14 @@ export function PostCard({ post }: { post: Post }) {
 
         {post.tags.length > 0 ? (
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {post.tags.slice(0, 3).map((tag) => (
-              <span key={tag} className="tag">
-                #{tag}
-              </span>
-            ))}
+            {post.tags.slice(0, 3).map((tag) => {
+              const isLatin = /^[A-Za-z0-9]/.test(tag);
+              return (
+                <span key={tag} className="tag" dir={isLatin ? "ltr" : "rtl"}>
+                  <bdi dir={isLatin ? "ltr" : "rtl"}>#{tag}</bdi>
+                </span>
+              );
+            })}
           </div>
         ) : null}
 

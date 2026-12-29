@@ -44,7 +44,8 @@ export function OtpDemo() {
 
       <div className="mt-5 flex items-center justify-between gap-4">
         <p
-          className="tabular font-mono text-[38px] font-bold leading-none tracking-[0.1em] text-ink sm:text-[46px]"
+          dir="ltr"
+          className="ltr-isolate tabular font-sans text-[38px] font-bold leading-none tracking-[0.12em] text-ink sm:text-[46px]"
           aria-live="off"
         >
           {spaced}

@@ -1,14 +1,14 @@
 import Link from "next/link";
-import { CreditCard, Send, ShieldCheck, Sparkles, Tag, Wallet, Zap } from "lucide-react";
+import { CreditCard, Mail, Send, ShieldCheck, Sparkles, Tag, Wallet, Zap } from "lucide-react";
 
 import { Logo } from "@/components/ui/Logo";
 
 const paymentBadges = [
-  { label: "زرین‌پال / شتاب", icon: CreditCard },
-  { label: "۴ قسطه بدون ضامن", icon: Tag },
-  { label: "USDT (TRC20)", icon: Zap },
-  { label: "TON", icon: Sparkles },
-  { label: "کیف پول هوش‌کارت", icon: Wallet },
+  { label: "زرین‌پال / شتاب", icon: CreditCard, ltr: false },
+  { label: "۴ قسطه بدون ضامن", icon: Tag, ltr: false },
+  { label: "USDT (TRC20)", icon: Zap, ltr: true },
+  { label: "TON", icon: Sparkles, ltr: true },
+  { label: "کیف پول هوش کارت", icon: Wallet, ltr: false },
 ];
 
 const shopLinks = [
@@ -35,8 +35,14 @@ const trustLinks = [
 ];
 
 export function SiteFooter() {
+  const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
+  const channelUsername = process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL;
+  const xUrl = process.env.NEXT_PUBLIC_X_URL;
+  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
+  const hasPublicLinks = Boolean(botUsername || channelUsername || xUrl || supportEmail);
+
   return (
-    <footer className="relative mt-24 border-t border-[var(--separator)] pb-36 lg:pb-0">
+    <footer className="relative mt-24 border-t border-[var(--separator)] pb-36 lg:pb-20">
       <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8">
         <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div>
@@ -115,7 +121,7 @@ export function SiteFooter() {
                 className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-3 py-1.5 text-[11px] font-semibold text-ink-muted"
               >
                 <item.icon className="size-3.5 text-ice" aria-hidden />
-                {item.label}
+                {item.ltr ? <bdi dir="ltr">{item.label}</bdi> : item.label}
               </span>
             ))}
           </div>
@@ -125,10 +131,56 @@ export function SiteFooter() {
           <p>
             © {new Intl.DateTimeFormat("fa-IR", { year: "numeric" }).format(new Date())} هوش کارت. همه حقوق محفوظ است.
           </p>
-          <p className="inline-flex items-center gap-2">
-            <Send className="size-3.5" aria-hidden />
-            ساخته‌شده برای دسترسی آسان به هوش مصنوعی
-          </p>
+          {hasPublicLinks ? (
+            <div className="flex flex-wrap items-center gap-3">
+              {botUsername ? (
+                <a
+                  href={`https://t.me/${botUsername.replace(/^@/, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+                >
+                  <Send className="size-3.5 text-ice" aria-hidden />
+                  ربات تلگرام
+                </a>
+              ) : null}
+              {channelUsername ? (
+                <a
+                  href={`https://t.me/${channelUsername.replace(/^@/, "")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+                >
+                  <Send className="size-3.5 text-ice" aria-hidden />
+                  کانال تلگرام
+                </a>
+              ) : null}
+              {xUrl ? (
+                <a
+                  href={xUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+                >
+                  <bdi dir="ltr">X</bdi>
+                </a>
+              ) : null}
+              {supportEmail ? (
+                <a
+                  href={`mailto:${supportEmail}`}
+                  className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+                >
+                  <Mail className="size-3.5 text-ice" aria-hidden />
+                  <bdi dir="ltr">{supportEmail}</bdi>
+                </a>
+              ) : null}
+            </div>
+          ) : (
+            <p className="inline-flex items-center gap-2">
+              <Send className="size-3.5" aria-hidden />
+              ساخته‌شده برای دسترسی آسان به هوش مصنوعی
+            </p>
+          )}
         </div>
       </div>
     </footer>

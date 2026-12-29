@@ -3,6 +3,7 @@ import { Vazirmatn } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { CartProvider } from "@/components/cart/CartProvider";
 import { AmbientBackground } from "@/components/layout/AmbientBackground";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { HideOnAuth } from "@/components/layout/HideOnAuth";
@@ -23,6 +24,9 @@ const vazirmatn = Vazirmatn({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
+  alternates: {
+    canonical: "/",
+  },
   title: {
     default: "هوش کارت | اکانت هوش مصنوعی با تحویل آنی",
     template: "%s | هوش کارت",
@@ -85,6 +89,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           رفتن به محتوای اصلی
         </a>
         <AuthProvider>
+          <CartProvider>
           <ToastProvider>
             <HideOnAuth>
               <SiteHeader />
@@ -98,6 +103,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <BottomTabBar />
             <SupportFab />
           </ToastProvider>
+          </CartProvider>
         </AuthProvider>
       </body>
     </html>

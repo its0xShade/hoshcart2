@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, CreditCard, KeyRound, RefreshCw, ShieldCheck, ShoppingBag, Zap } from "lucide-react";
 
+import { BiDiText } from "@/components/ui/BiDi";
 import { Button } from "@/components/ui/Button";
 import { breadcrumbLd, jsonLd } from "@/lib/seo";
 
@@ -81,7 +82,9 @@ export default function GuidesPage() {
               <step.icon className="size-5" aria-hidden />
             </span>
             <h2 className="mt-5 text-lg font-bold text-ink">{step.title}</h2>
-            <p className="mt-2.5 text-[15px] leading-8 text-ink-muted">{step.text}</p>
+            <p className="mt-2.5 text-[15px] leading-8 text-ink-muted">
+              <BiDiText text={step.text} />
+            </p>
           </div>
         ))}
       </div>

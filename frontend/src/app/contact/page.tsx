@@ -13,6 +13,9 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   const botUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
+  const channelUsername = process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL;
+  const xUrl = process.env.NEXT_PUBLIC_X_URL;
+  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
   const ld = breadcrumbLd([
     { name: "خانه", path: "/" },
     { name: "تماس با ما", path: "/contact" },
@@ -67,16 +70,22 @@ export default function ContactPage() {
           <p className="mt-2 text-[15px] leading-8 text-ink-muted">
             دریافت فوری کد ورود، اعلان تمدید و دسترسی سریع از تلگرام.
           </p>
-          <div className="mt-auto pt-5">
+          <div className="mt-auto pt-5 space-y-2">
             {botUsername ? (
-              <Button href={`https://t.me/${botUsername}`} target="_blank" rel="noreferrer" variant="secondary" className="w-full">
+              <Button href={`https://t.me/${botUsername.replace(/^@/, "")}`} target="_blank" rel="noreferrer" variant="secondary" className="w-full">
                 ورود به ربات
               </Button>
-            ) : (
+            ) : null}
+            {channelUsername ? (
+              <Button href={`https://t.me/${channelUsername.replace(/^@/, "")}`} target="_blank" rel="noreferrer" variant="secondary" className="w-full">
+                کانال تلگرام
+              </Button>
+            ) : null}
+            {!botUsername && !channelUsername ? (
               <Button href="/dashboard" variant="secondary" className="w-full">
                 مشاهده داشبورد
               </Button>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -84,11 +93,21 @@ export default function ContactPage() {
           <span className="grid size-12 place-items-center rounded-[16px] bg-ice/12 text-ice">
             <Mail className="size-5" aria-hidden />
           </span>
-          <h2 className="mt-5 text-lg font-bold text-ink">همکاری و سازمانی</h2>
+          <h2 className="mt-5 text-lg font-bold text-ink">همکاری، ایمیل و سازمانی</h2>
           <p className="mt-2 text-[15px] leading-8 text-ink-muted">
             برای سفارش عمده، تیمی یا همکاری محتوایی با ما هماهنگ کنید.
           </p>
-          <div className="mt-auto pt-5">
+          <div className="mt-auto pt-5 space-y-2">
+            {supportEmail ? (
+              <Button href={`mailto:${supportEmail}`} variant="secondary" className="w-full">
+                <bdi dir="ltr">{supportEmail}</bdi>
+              </Button>
+            ) : null}
+            {xUrl ? (
+              <Button href={xUrl} target="_blank" rel="noreferrer" variant="secondary" className="w-full">
+                صفحه <bdi dir="ltr">X</bdi>
+              </Button>
+            ) : null}
             <Button href="/teams" variant="secondary" className="w-full">
               اطلاعات خرید سازمانی
             </Button>

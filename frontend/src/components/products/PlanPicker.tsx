@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check, CreditCard, Headset, KeyRound, ShieldCheck, Tag, Wallet, X, Zap } from "lucide-react";
+import { Check, CreditCard, Headset, KeyRound, ShieldCheck, ShoppingBag, Tag, Wallet, X, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useCart } from "@/components/cart/CartProvider";
+import { BiDiText } from "@/components/ui/BiDi";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { api, ApiError } from "@/lib/api";
@@ -14,10 +16,10 @@ type Method = "rial" | "bnpl" | "crypto" | "wallet";
 
 const BNPL_MIN_IRR = 10_000_000;
 
-const methods: { id: Method; title: string; subtitle: string; icon: typeof CreditCard }[] = [
+const methods: { id: Method; title: string; subtitle: string; icon: typeof CreditCard; ltrSubtitle?: boolean }[] = [
   { id: "rial", title: "پرداخت ریالی", subtitle: "درگاه امن زرین‌پال", icon: CreditCard },
   { id: "bnpl", title: "پرداخت اقساطی (۴ قسطه)", subtitle: "بدون ضامن با دیجی‌پی / ترب‌پی", icon: Tag },
-  { id: "crypto", title: "پرداخت کریپتو", subtitle: "USDT (TRC20) یا TON", icon: Zap },
+  { id: "crypto", title: "پرداخت کریپتو", subtitle: "USDT (TRC20) · TON", icon: Zap, ltrSubtitle: true },
   { id: "wallet", title: "کیف پول هوش کارت", subtitle: "پرداخت آنی از موجودی", icon: Wallet },
 ];
 
@@ -33,14 +35,17 @@ export function PlanPicker({
   user,
   slug,
   rate = null,
+  productMeta,
 }: {
   plans: Plan[];
   user: User | null;
   slug: string;
   rate?: Rate | null;
+  productMeta?: { name: string; brand: string; accent: string };
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const { addItem } = useCart();
   const available = useMemo(() => plans.filter((p) => p.is_active), [plans]);
   const defaultPlan = useMemo(() => available.find((p) => p.stock > 0) ?? available[0], [available]);
   const [planId, setPlanId] = useState<string>(defaultPlan?.id ?? "");
@@ -214,7 +219,7 @@ export function PlanPicker({
       <div className="mb-4 flex flex-wrap gap-1.5">
         <span className="inline-flex items-center gap-1 rounded-full bg-mint/12 px-2.5 py-1 text-[11px] font-bold text-mint">
           <Zap className="size-3" aria-hidden />
-          تحویل آنی ۰–۶۰ ثانیه
+          تحویل آنی زیر ۳۰ ثانیه
         </span>
         <span className="inline-flex items-center gap-1 rounded-full bg-ice/12 px-2.5 py-1 text-[11px] font-bold text-ice">
           <KeyRound className="size-3" aria-hidden />
@@ -347,12 +352,14 @@ export function PlanPicker({
                         ? bnplOk
                           ? `۴ قسط ماهانه ${formatToman(installmentIrr)} تومان بدون ضامن`
                           : `برای خرید بالای ${formatToman(BNPL_MIN_IRR)} تومان`
-                        : item.subtitle}
+                        : item.ltrSubtitle
+                          ? <bdi dir="ltr">{item.subtitle}</bdi>
+                          : <BiDiText text={item.subtitle} />}
                   </span>
                 </span>
               </span>
               {item.id === "wallet" && !walletOk ? (
-                <span className="shrink-0 text-xs font-medium text-amber">موجودی ناکافی</span>
+                <span className="shrink-0 text-xs font-medium text-amber">{user ? "موجودی ناکافی" : "نیازمند ورود"}</span>
               ) : item.id === "bnpl" && !bnplOk ? (
                 <span className="shrink-0 text-xs font-medium text-ink-faint">ناموجود زیر ۱ میلیون</span>
               ) : active ? (
@@ -400,9 +407,37 @@ export function PlanPicker({
         </span>
       </div>
 
-      <Button onClick={buy} loading={loading} size="lg" className="mt-5 w-full" disabled={outOfStock}>
-        {outOfStock ? "این پلن ناموجود است" : user ? "پرداخت و تحویل آنی" : "ورود و خرید"}
-      </Button>
+      <div className="mt-5 flex flex-col gap-2.5">
+        <Button onClick={buy} loading={loading} size="lg" className="w-full" disabled={outOfStock}>
+          {outOfStock ? "این پلن ناموجود است" : user ? "پرداخت و تحویل آنی" : "ورود و خرید"}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="md"
+          className="w-full"
+          disabled={outOfStock}
+          onClick={() => {
+            if (!selected) return;
+            addItem({
+              planId: selected.id,
+              productSlug: slug,
+              productName: productMeta?.name ?? slug,
+              brand: productMeta?.brand ?? "",
+              accent: productMeta?.accent ?? "#0071e3",
+              planName: selected.name,
+              durationDays: selected.duration_days,
+              unitPriceIrr: selected.price_irr,
+              compareAtPriceIrr: selected.compare_at_price_irr,
+              maxStock: selected.stock,
+            });
+            toast("به سبد خرید اضافه شد", "success");
+          }}
+        >
+          <ShoppingBag className="size-4" aria-hidden />
+          افزودن به سبد خرید
+        </Button>
+      </div>
 
       <ul className="mt-5 space-y-2 text-[13px] text-ink-muted">
         <li className="flex items-center gap-2">
@@ -456,7 +491,7 @@ export function PlanPicker({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-ink-muted">تحویل</span>
-                <span className="font-semibold text-mint">آنی و خودکار (۰ تا ۶۰ ثانیه)</span>
+                <span className="font-semibold text-mint">آنی و خودکار (کمتر از ۳۰ ثانیه)</span>
               </div>
               {appliedPromo ? (
                 <div className="flex items-center justify-between gap-2">
